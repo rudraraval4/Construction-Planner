@@ -1,0 +1,156 @@
+{
+  "_meta": {
+    "currency": "INR",
+    "year": 2026,
+    "source": "CPWD DSR + state PWD SOR + market reality (pan-India avg)",
+    "note": "All rates include material + labor unless suffix says otherwise. Rates are estimates; verify locally before contracting."
+  },
+  "pan_india": {
+    "materials": {
+      "cement_opc_53_bag": {"unit": "bag", "rate": 400, "description": "OPC 53 grade cement, 50 kg"},
+      "steel_tmt_fe500_kg": {"unit": "kg", "rate": 68, "description": "TMT Fe500 reinforcement"},
+      "sand_river_cum": {"unit": "cum", "rate": 2200, "description": "River sand, washed"},
+      "sand_m_cum": {"unit": "cum", "rate": 1500, "description": "M-sand (manufactured)"},
+      "aggregate_20mm_cum": {"unit": "cum", "rate": 1350, "description": "Coarse aggregate 20 mm"},
+      "aggregate_40mm_cum": {"unit": "cum", "rate": 1250, "description": "Coarse aggregate 40 mm"},
+      "brick_red_per_1000": {"unit": "1000nos", "rate": 9500, "description": "Red bricks, modular"},
+      "brick_aac_cum": {"unit": "cum", "rate": 3400, "description": "AAC blocks"},
+      "brick_fly_ash_per_1000": {"unit": "1000nos", "rate": 7500, "description": "Fly ash bricks"},
+      "rmc_m20_cum": {"unit": "cum", "rate": 5800, "description": "Ready-mix M20 concrete"},
+      "water_kl": {"unit": "kl", "rate": 80, "description": "Construction water"}
+    },
+    "labor": {
+      "mason_skilled_day": {"unit": "day", "rate": 1000},
+      "mason_helper_day": {"unit": "day", "rate": 700},
+      "carpenter_day": {"unit": "day", "rate": 1100},
+      "bar_bender_day": {"unit": "day", "rate": 950},
+      "painter_day": {"unit": "day", "rate": 900},
+      "electrician_day": {"unit": "day", "rate": 1100},
+      "plumber_day": {"unit": "day", "rate": 1050}
+    },
+    "composite_per_sqft": {
+      "flooring_ceramic": {"unit": "sqft", "rate": 75},
+      "flooring_vitrified": {"unit": "sqft", "rate": 120},
+      "flooring_granite": {"unit": "sqft", "rate": 220},
+      "flooring_marble_indian": {"unit": "sqft", "rate": 280},
+      "flooring_marble_italian": {"unit": "sqft", "rate": 400},
+      "flooring_wood": {"unit": "sqft", "rate": 350},
+      "paint_distemper": {"unit": "sqft", "rate": 12},
+      "paint_emulsion": {"unit": "sqft", "rate": 22},
+      "paint_premium_emulsion": {"unit": "sqft", "rate": 35},
+      "paint_textured": {"unit": "sqft", "rate": 45},
+      "paint_external_emulsion": {"unit": "sqft", "rate": 28},
+      "electrical_basic_per_sqft_bua": {"unit": "sqft", "rate": 120},
+      "electrical_standard_per_sqft_bua": {"unit": "sqft", "rate": 180},
+      "electrical_premium_per_sqft_bua": {"unit": "sqft", "rate": 280},
+      "electrical_luxury_per_sqft_bua": {"unit": "sqft", "rate": 400},
+      "plumbing_basic_per_sqft_bua": {"unit": "sqft", "rate": 80},
+      "plumbing_standard_per_sqft_bua": {"unit": "sqft", "rate": 130},
+      "plumbing_premium_per_sqft_bua": {"unit": "sqft", "rate": 220},
+      "plumbing_luxury_per_sqft_bua": {"unit": "sqft", "rate": 350}
+    },
+    "fixed": {
+      "door_main_each": {"unit": "nos", "rate": 35000},
+      "door_internal_flush_each": {"unit": "nos", "rate": 8500},
+      "door_internal_wood_each": {"unit": "nos", "rate": 14000},
+      "door_internal_teak_each": {"unit": "nos", "rate": 28000},
+      "door_bathroom_pvc_each": {"unit": "nos", "rate": 4500},
+      "window_aluminium_sqft": {"unit": "sqft", "rate": 320},
+      "window_upvc_sqft": {"unit": "sqft", "rate": 450},
+      "ventilator_each": {"unit": "nos", "rate": 3500},
+      "staircase_railing_rmt": {"unit": "rmt", "rate": 1400}
+    }
+  },
+  "cities": {
+    "Mumbai": {
+      "_state": "Maharashtra",
+      "_multiplier_note": "High-cost metro: +12-18% on materials, +30% on labor",
+      "materials": {
+        "sand_river_cum": 3200,
+        "aggregate_20mm_cum": 1500,
+        "cement_opc_53_bag": 420,
+        "brick_red_per_1000": 11000
+      },
+      "labor": {
+        "mason_skilled_day": 1300,
+        "mason_helper_day": 900,
+        "carpenter_day": 1450,
+        "bar_bender_day": 1250,
+        "painter_day": 1200,
+        "electrician_day": 1450,
+        "plumber_day": 1400
+      }
+    },
+    "Delhi": {
+      "_state": "Delhi",
+      "materials": {
+        "sand_river_cum": 2500,
+        "cement_opc_53_bag": 405,
+        "brick_red_per_1000": 9000
+      },
+      "labor": {
+        "mason_skilled_day": 1150,
+        "mason_helper_day": 800,
+        "carpenter_day": 1250,
+        "bar_bender_day": 1100,
+        "painter_day": 1050,
+        "electrician_day": 1250,
+        "plumber_day": 1200
+      }
+    },
+    "Bangalore": {
+      "_state": "Karnataka",
+      "materials": {
+        "sand_river_cum": 2600,
+        "sand_m_cum": 1400,
+        "cement_opc_53_bag": 410,
+        "steel_tmt_fe500_kg": 70,
+        "brick_red_per_1000": 10000,
+        "aggregate_20mm_cum": 1400
+      },
+      "labor": {
+        "mason_skilled_day": 1100,
+        "mason_helper_day": 780,
+        "carpenter_day": 1200,
+        "bar_bender_day": 1050,
+        "painter_day": 1000,
+        "electrician_day": 1200,
+        "plumber_day": 1150
+      }
+    },
+    "Hyderabad": {
+      "_state": "Telangana",
+      "materials": {
+        "sand_river_cum": 2300,
+        "cement_opc_53_bag": 395,
+        "brick_red_per_1000": 8500
+      },
+      "labor": {
+        "mason_skilled_day": 1000,
+        "mason_helper_day": 700,
+        "carpenter_day": 1100,
+        "bar_bender_day": 950,
+        "painter_day": 900,
+        "electrician_day": 1100,
+        "plumber_day": 1050
+      }
+    },
+    "Pune": {
+      "_state": "Maharashtra",
+      "materials": {
+        "sand_river_cum": 2800,
+        "cement_opc_53_bag": 415,
+        "brick_red_per_1000": 9800
+      },
+      "labor": {
+        "mason_skilled_day": 1150,
+        "mason_helper_day": 800,
+        "carpenter_day": 1300,
+        "bar_bender_day": 1100,
+        "painter_day": 1050,
+        "electrician_day": 1300,
+        "plumber_day": 1250
+      }
+    }
+  }
+}

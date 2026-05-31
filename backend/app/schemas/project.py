@@ -1,0 +1,68 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+QualityTier = Literal["basic", "standard", "premium", "luxury"]
+ProjectType = Literal["residential", "commercial", "mixed"]
+
+
+class ProjectSpecsIn(BaseModel):
+    # Free-form strings: engineer may pick a known option or type "Other"
+    structure_type: str | None = None
+    concrete_grade: str | None = None
+    steel_grade: str | None = None
+    wall_material: str | None = None
+    wall_thickness_external_mm: int | None = Field(None, ge=75, le=600)
+    wall_thickness_internal_mm: int | None = Field(None, ge=75, le=300)
+    slab_thickness_mm: int | None = Field(None, ge=100, le=300)
+    floor_height_mm: int | None = Field(None, ge=2400, le=5000)
+    quality_tier: QualityTier | None = None
+    flooring_type: str | None = None
+    door_window_type: str | None = None
+    paint_type: str | None = None
+    electrical_tier: QualityTier | None = None
+    plumbing_tier: QualityTier | None = None
+
+    # Advanced overrides — required only when grade/material is custom
+    custom_cement_bags_per_cum: float | None = Field(None, ge=0, le=20)
+    custom_blocks_per_cum: float | None = Field(None, ge=0, le=2000)
+    custom_mortar_fraction: float | None = Field(None, ge=0, le=1)
+
+
+class ProjectSpecsOut(ProjectSpecsIn):
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ProjectBase(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    client_name: str | None = None
+    city: str | None = None
+    state: str | None = None
+    pincode: str | None = Field(None, max_length=10)
+    project_type: ProjectType | None = None
+    plot_length_ft: float | None = Field(None, gt=0, le=10000)
+    plot_width_ft: float | None = Field(None, gt=0, le=10000)
+    plot_area_sqft: float | None = Field(None, gt=0, le=10_000_000)
+    floors: int | None = Field(None, ge=1, le=50)
+    bua_per_floor_sqft: float | None = Field(None, gt=0, le=10_000_000)
+    total_bua_sqft: float | None = Field(None, gt=0, le=10_000_000)
+
+
+class ProjectCreate(ProjectBase):
+    specs: ProjectSpecsIn | None = None
+
+
+class ProjectUpdate(ProjectBase):
+    name: str | None = Field(None, min_length=1, max_length=200)
+    specs: ProjectSpecsIn | None = None
+
+
+class ProjectOut(ProjectBase):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    status: str
+    created_at: datetime
+    updated_at: datetime
+    specs: ProjectSpecsOut | None = None
