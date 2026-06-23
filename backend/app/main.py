@@ -5,8 +5,10 @@ from app.api import auth, calculations, custom_boq, planning, projects, rates
 from app.config import settings
 from app.database import Base, engine
 
-# Create tables on startup (dev only — production should use Alembic)
-Base.metadata.create_all(bind=engine)
+# Create tables on startup in development only.
+# Production manages schema with Alembic migrations: `alembic upgrade head`.
+if not settings.is_production:
+    Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
     title="Construction Planner API",

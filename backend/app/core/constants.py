@@ -35,7 +35,12 @@ STEEL_KG_PER_CUM = {
 
 # Brick / block
 BRICKS_PER_CUM = 500             # 230x115x75 + 10mm mortar
+# AAC block 600x200x200 (≈0.024 cum/block) + thin-bed joint → ~41 blocks/cum.
+# AAC is costed per cum (see engine), so this is reference/fallback only.
+AAC_BLOCKS_PER_CUM = 41
 MORTAR_PER_BRICKWORK_CUM = 0.30  # cum mortar per cum of brickwork
+# AAC uses thin-bed adhesive, not CM 1:6 — far less mortar per cum of masonry.
+MORTAR_PER_AAC_CUM = 0.05
 
 # Plaster
 PLASTER_THICKNESS_M = {

@@ -80,6 +80,29 @@ def _s(v, default, label, applied: list[str]) -> str:
     return v
 
 
+def _norm_wall(v, applied: list[str]) -> str:
+    """Map free-form wall material text to a canonical key the engine recognises.
+
+    Engineers may pick a dropdown value (red_brick/aac/fly_ash) or type their own
+    (e.g. "AAC block", "Autoclaved Aerated Concrete", "Clay brick"). Without this,
+    anything but the exact key falls back to red-brick density. Unrecognised
+    materials are passed through verbatim so they still trigger the custom path.
+    """
+    if not v:
+        applied.append("wall red_brick")
+        return "red_brick"
+    t = v.strip().lower()
+    if t in ("red_brick", "aac", "fly_ash"):
+        return t
+    if "aac" in t or "aerated" in t or "autoclaved" in t:
+        return "aac"
+    if "fly" in t:
+        return "fly_ash"
+    if "red" in t or "clay" in t or "burnt" in t or t == "brick":
+        return "red_brick"
+    return v  # genuinely custom (e.g. "concrete block") — handled downstream
+
+
 def build_inputs(project: Project, specs: ProjectSpecs | None) -> EngineInputs:
     applied: list[str] = []
     s = specs  # alias
@@ -118,7 +141,7 @@ def build_inputs(project: Project, specs: ProjectSpecs | None) -> EngineInputs:
     # ---- Structure ----
     concrete_grade = _s(s.concrete_grade if s else None, "M20", "concrete M20", applied)
     steel_grade = _s(s.steel_grade if s else None, "Fe500", "steel Fe500", applied)
-    wall_material = _s(s.wall_material if s else None, "red_brick", "wall red_brick", applied)
+    wall_material = _norm_wall(s.wall_material if s else None, applied)
     wall_ext_m = _f(
         s.wall_thickness_external_mm if s else None,
         C.DEFAULT_EXT_WALL_M * 1000,

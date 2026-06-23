@@ -4,17 +4,28 @@ Web application that auto-generates pre-construction reports (BOQ + costing) for
 
 ## Status
 
-**Sprint 1** — Foundation: backend scaffold, auth, project CRUD, frontend scaffold, login/dashboard.
+**MVP functional end-to-end.** Engineer signs up, enters project parameters through a multi-step wizard, and the app generates a Bill of Quantities, material requirements, an itemized cost estimate (with overheads, contingency and GST), a construction schedule, and a compliance checklist — viewable in the browser and exportable as PDF.
+
+Implemented:
+
+- **Auth** — JWT register / login / me
+- **Projects** — CRUD + dashboard stats
+- **Calc engine** — quantities (structural, walls, finishes), material take-off, costing
+- **Rates** — resolution order: user override → city → state → pan-India default
+- **Schedule** — auto-generated construction activity timeline
+- **Compliance** — generated approvals/checklist, item status tracking
+- **Customization** — custom BOQ line items, per-rate overrides, scenario comparison
+- **Reports** — on-screen report view + PDF export (reportlab)
 
 ## Stack
 
-- **Backend:** FastAPI, SQLAlchemy 2.0, SQLite (dev) / PostgreSQL (prod), JWT auth
-- **Frontend:** React 18 + Vite + TypeScript + Tailwind + shadcn/ui + Zustand + React Query
-- **Reports (later):** WeasyPrint (PDF), openpyxl (Excel)
+- **Backend:** FastAPI, SQLAlchemy 2.0, SQLite (dev) / PostgreSQL (prod), Alembic migrations, JWT auth
+- **Frontend:** React 18 + Vite + TypeScript + Tailwind + Zustand
+- **Reports:** reportlab (PDF)
 
 ## Scope (MVP)
 
-BOQ + Costing for Indian construction patterns. User inputs project parameters via 5-step wizard; app generates Bill of Quantities, material requirements, and itemized cost estimate with GST.
+BOQ + Costing for Indian construction patterns. User inputs project parameters via the wizard; app generates Bill of Quantities, material requirements, and itemized cost estimate with GST.
 
 Rate resolution: user override → city → state → pan-India default.
 
@@ -26,10 +37,15 @@ cd backend
 python -m venv .venv
 .venv\Scripts\activate          # Windows
 pip install -r requirements.txt
-copy .env.example .env
+copy .env.example .env          # then edit .env (see Configuration below)
+alembic upgrade head            # create / migrate the database schema
 uvicorn app.main:app --reload
 ```
 API docs: http://localhost:8000/docs
+
+> In development (`ENVIRONMENT=development`) the app also auto-creates tables on
+> startup, so `alembic upgrade head` is optional locally. In production it is
+> required — auto-create is disabled.
 
 ### Frontend
 ```bash
@@ -39,13 +55,37 @@ npm run dev
 ```
 App: http://localhost:5173
 
+## Configuration
+
+Backend settings live in `backend/.env` (see `.env.example`):
+
+| Variable | Notes |
+|----------|-------|
+| `ENVIRONMENT` | `development` or `production`. Production enforces a strong `JWT_SECRET` and disables table auto-create. |
+| `DATABASE_URL` | SQLite for dev; a PostgreSQL URL for prod. |
+| `JWT_SECRET` | Generate with `openssl rand -hex 32`. The app refuses to boot in production with the placeholder or a secret shorter than 32 chars. |
+| `JWT_EXPIRE_MINUTES` | Token lifetime (default 7 days). |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins. |
+
+## Database migrations
+
+Schema is managed with Alembic (`backend/alembic/`).
+
+```bash
+cd backend
+alembic upgrade head                              # apply migrations
+alembic revision --autogenerate -m "describe it"  # after changing models
+```
+
 ## Project Layout
 
 ```
 construction-planner/
-├── backend/    FastAPI + SQLAlchemy + calc engine (later sprints)
-├── frontend/   React + Vite + TS
-└── docs/       calculations.md, rates_methodology.md
+├── backend/
+│   ├── app/        FastAPI app: api/, core/ (calc engine), models/, schemas/
+│   └── alembic/    database migrations
+├── frontend/       React + Vite + TS (wizard, dashboard, report view)
+└── docs/           calculations.md, rates_methodology.md
 ```
 
 ## Disclaimer

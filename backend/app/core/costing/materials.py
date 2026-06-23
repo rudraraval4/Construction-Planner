@@ -32,12 +32,14 @@ def aggregate_materials(
 
     # Cement
     cement_concrete = rcc_total * mix["cement_bags"] + pcc_cum * pcc_mix["cement_bags"]
-    # Brick mortar (CM 1:6). Use engineer-supplied fraction when wall material is custom.
-    mortar_fraction = (
-        inp.custom_mortar_fraction
-        if (inp.custom_mortar_fraction and inp.wall_material not in ("red_brick", "aac", "fly_ash"))
-        else C.MORTAR_PER_BRICKWORK_CUM
-    )
+    # Brick/block mortar. AAC uses thin-bed adhesive (much less); brick uses CM 1:6.
+    # Engineer-supplied fraction wins for genuinely custom materials.
+    if inp.custom_mortar_fraction and inp.wall_material not in ("red_brick", "aac", "fly_ash"):
+        mortar_fraction = inp.custom_mortar_fraction
+    elif inp.wall_material == "aac":
+        mortar_fraction = C.MORTAR_PER_AAC_CUM
+    else:
+        mortar_fraction = C.MORTAR_PER_BRICKWORK_CUM
     brick_mortar_cum = brick_breakdown["total"] * mortar_fraction
     cement_brick_mortar = brick_mortar_cum * C.MORTAR_MIX["1:6"]["cement_bags"]
     # Plaster mortar: internal+external use 1:4, ceiling 1:3 (dry volume factor)
