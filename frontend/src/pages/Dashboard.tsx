@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
+import { logout } from "@/api/auth";
 import { deleteProject, getProjectStats, listProjects, type ProjectStats } from "@/api/projects";
 import type { Project } from "@/types";
 
@@ -33,8 +34,13 @@ function fmtRelative(iso: string): string {
 }
 
 export default function Dashboard() {
-  const { user, logout } = useAuthStore();
+  const { user } = useAuthStore();
   const navigate = useNavigate();
+
+  async function handleLogout() {
+    await logout();
+    navigate("/login");
+  }
   const [projects, setProjects] = useState<Project[]>([]);
   const [stats, setStats] = useState<ProjectStats | null>(null);
   const [loading, setLoading] = useState(true);
@@ -100,7 +106,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-3">
             <span className="text-sm text-slate-600">{user?.name}</span>
             <button
-              onClick={logout}
+              onClick={handleLogout}
               className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100"
             >
               Sign out

@@ -17,8 +17,8 @@ export default function Login() {
     setError(null);
     setSubmitting(true);
     try {
-      const res = await login(email, password);
-      setAuth(res.access_token, res.user);
+      const user = await login(email, password);
+      setAuth(user);
       navigate("/");
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, "Login failed"));

@@ -1,26 +1,44 @@
-from fastapi import Depends, HTTPException, status
-from fastapi.security import OAuth2PasswordBearer
+from fastapi import Depends, Request
 from jose import JWTError
 from sqlalchemy.orm import Session
 
-from app.core.security import decode_token
+from app.core.cookies import ACCESS_COOKIE
+from app.core.errors import AppError
+from app.core.security import ACCESS_TOKEN_TYPE, decode_token
 from app.database import get_db
 from app.models import User
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/auth/login")
+
+class AuthError(AppError):
+    status_code = 401
+    code = "unauthorized"
+
+
+def _extract_access_token(request: Request) -> str | None:
+    """Prefer the httpOnly cookie; fall back to a Bearer header for API clients."""
+    token = request.cookies.get(ACCESS_COOKIE)
+    if token:
+        return token
+    auth = request.headers.get("Authorization", "")
+    if auth.startswith("Bearer "):
+        return auth[7:]
+    return None
 
 
 def get_current_user(
-    token: str = Depends(oauth2_scheme),
+    request: Request,
     db: Session = Depends(get_db),
 ) -> User:
-    credentials_exc = HTTPException(
-        status_code=status.HTTP_401_UNAUTHORIZED,
-        detail="Invalid authentication credentials",
-        headers={"WWW-Authenticate": "Bearer"},
-    )
+    credentials_exc = AuthError("Invalid authentication credentials")
+
+    token = _extract_access_token(request)
+    if not token:
+        raise credentials_exc
+
     try:
         payload = decode_token(token)
+        if payload.get("type") != ACCESS_TOKEN_TYPE:
+            raise credentials_exc
         user_id = int(payload.get("sub", 0))
     except (JWTError, ValueError) as err:
         raise credentials_exc from err

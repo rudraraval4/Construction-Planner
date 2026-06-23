@@ -25,14 +25,14 @@ export default function Register() {
     setError(null);
     setSubmitting(true);
     try {
-      const res = await register({
+      const user = await register({
         name: form.name,
         email: form.email,
         password: form.password,
         organization: form.organization || undefined,
         phone: form.phone || undefined,
       });
-      setAuth(res.access_token, res.user);
+      setAuth(user);
       navigate("/");
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, "Registration failed"));

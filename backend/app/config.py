@@ -15,8 +15,14 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./construction_planner.db"
     jwt_secret: str = "dev-secret-change-me"
     jwt_algorithm: str = "HS256"
-    jwt_expire_minutes: int = 60 * 24 * 7
+    # Short-lived access token + long-lived rotating refresh token.
+    access_token_expire_minutes: int = 15
+    refresh_token_expire_days: int = 7
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    # Cookie behaviour. SameSite=lax + httpOnly is the default; Secure is forced
+    # on in production. Override cookie_domain when API and app share a parent domain.
+    cookie_domain: str | None = None
+    cookie_samesite: str = "lax"
 
     @property
     def cors_origins_list(self) -> list[str]:
@@ -25,6 +31,11 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return self.environment.strip().lower() in ("production", "prod")
+
+    @property
+    def cookie_secure(self) -> bool:
+        # HTTPS-only cookies in production; dev runs over http://localhost.
+        return self.is_production
 
     def validate_for_environment(self) -> None:
         """Fail fast in production on insecure defaults. No-op in development."""

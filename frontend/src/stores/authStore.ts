@@ -1,24 +1,39 @@
 import { create } from "zustand";
 import type { User } from "@/types";
 
+// Tokens live in httpOnly cookies (not readable by JS). We persist only the
+// user profile for fast initial render; the session is validated against the
+// server via /auth/me on protected routes.
+const USER_KEY = "auth_user";
+
+function loadUser(): User | null {
+  try {
+    const raw = localStorage.getItem(USER_KEY);
+    return raw ? (JSON.parse(raw) as User) : null;
+  } catch {
+    return null;
+  }
+}
+
 interface AuthState {
   user: User | null;
-  token: string | null;
-  setAuth: (token: string, user: User) => void;
+  setAuth: (user: User) => void;
   setUser: (user: User) => void;
-  logout: () => void;
+  clear: () => void;
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
-  user: null,
-  token: localStorage.getItem("auth_token"),
-  setAuth: (token, user) => {
-    localStorage.setItem("auth_token", token);
-    set({ token, user });
+  user: loadUser(),
+  setAuth: (user) => {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    set({ user });
   },
-  setUser: (user) => set({ user }),
-  logout: () => {
-    localStorage.removeItem("auth_token");
-    set({ user: null, token: null });
+  setUser: (user) => {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+    set({ user });
+  },
+  clear: () => {
+    localStorage.removeItem(USER_KEY);
+    set({ user: null });
   },
 }));

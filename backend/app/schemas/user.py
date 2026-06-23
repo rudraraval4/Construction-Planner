@@ -25,9 +25,3 @@ class UserOut(BaseModel):
     organization: str | None = None
     phone: str | None = None
     created_at: datetime
-
-
-class TokenResponse(BaseModel):
-    access_token: str
-    token_type: str = "bearer"
-    user: UserOut

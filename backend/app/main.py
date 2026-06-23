@@ -1,5 +1,7 @@
 from fastapi import Depends, FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -7,7 +9,8 @@ from app.api import auth, calculations, custom_boq, planning, projects, rates
 from app.config import settings
 from app.core.errors import AppError, register_exception_handlers
 from app.core.logging import get_logger, setup_logging
-from app.core.middleware import request_context_middleware
+from app.core.middleware import CSRF_HEADER, request_context_middleware
+from app.core.ratelimit import limiter
 from app.database import Base, engine, get_db
 
 setup_logging(settings.log_level)
@@ -24,15 +27,22 @@ app = FastAPI(
     version="0.1.0",
 )
 
-# Request-ID + access logging (added first so it wraps everything below).
+# Rate limiting (slowapi): limiter on app.state + 429 handler.
+app.state.limiter = limiter
+# slowapi's handler signature is narrower than Starlette's type stub expects.
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)  # type: ignore[arg-type]
+
+# Request-ID + access logging + CSRF (added first so it wraps everything below).
 app.middleware("http")(request_context_middleware)
 
+# Credentialed CORS: explicit origins (never "*"), explicit headers for the SPA.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization", CSRF_HEADER],
+    expose_headers=["X-Request-ID"],
 )
 
 register_exception_handlers(app)
