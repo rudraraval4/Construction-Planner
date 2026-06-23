@@ -105,6 +105,14 @@ export default function Dashboard() {
           <h1 className="text-lg font-semibold text-slate-900">Construction Planner</h1>
           <div className="flex items-center gap-3">
             <span className="text-sm text-slate-600">{user?.name}</span>
+            {user?.is_admin && (
+              <button
+                onClick={() => navigate("/admin/rates")}
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100"
+              >
+                Rates
+              </button>
+            )}
             <button
               onClick={handleLogout}
               className="rounded-md border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-100"

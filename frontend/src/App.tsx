@@ -4,6 +4,7 @@ import Register from "@/pages/Register";
 import Dashboard from "@/pages/Dashboard";
 import ProjectWizard from "@/pages/ProjectWizard";
 import ReportView from "@/pages/ReportView";
+import AdminRates from "@/pages/AdminRates";
 import ProtectedRoute from "@/components/ProtectedRoute";
 
 export default function App() {
@@ -33,6 +34,14 @@ export default function App() {
           element={
             <ProtectedRoute>
               <ReportView />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/rates"
+          element={
+            <ProtectedRoute>
+              <AdminRates />
             </ProtectedRoute>
           }
         />

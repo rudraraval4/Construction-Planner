@@ -8,23 +8,41 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.costing.rates import invalidate_rate_cache
 from app.core.ratelimit import limiter
-from app.database import Base, get_db
+from app.database import Base, SessionLocal, engine, get_db
 from app.main import app
+from app.seed import seed_rates
 
 
 @pytest.fixture
 def db_engine():
     """A fresh in-memory SQLite DB per test (shared across connections)."""
-    engine = create_engine(
+    test_engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
-    Base.metadata.create_all(bind=engine)
-    yield engine
-    Base.metadata.drop_all(bind=engine)
-    engine.dispose()
+    Base.metadata.create_all(bind=test_engine)
+    yield test_engine
+    Base.metadata.drop_all(bind=test_engine)
+    test_engine.dispose()
+
+
+@pytest.fixture(autouse=True)
+def _rates_in_test_db(db_engine):
+    """Seed rates into the test DB and point the rate resolver (which uses the
+    global SessionLocal) at it. Restores the original binding afterwards."""
+    SessionLocal.configure(bind=db_engine)
+    s = SessionLocal()
+    try:
+        seed_rates(s)  # also invalidates the cache
+    finally:
+        s.close()
+    invalidate_rate_cache()
+    yield
+    SessionLocal.configure(bind=engine)
+    invalidate_rate_cache()
 
 
 @pytest.fixture
@@ -67,3 +85,17 @@ def register_user(
 @pytest.fixture
 def auth_headers(client: TestClient) -> dict[str, str]:
     return register_user(client)
+
+
+@pytest.fixture
+def admin_headers(client: TestClient) -> dict[str, str]:
+    """Register a user, promote to admin in the DB, return a Bearer header."""
+    from app.seed import promote_admin
+
+    headers = register_user(client, email="admin@test.com")
+    s = SessionLocal()
+    try:
+        promote_admin(s, "admin@test.com")
+    finally:
+        s.close()
+    return headers

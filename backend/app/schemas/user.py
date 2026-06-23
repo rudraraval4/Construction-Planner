@@ -24,4 +24,5 @@ class UserOut(BaseModel):
     name: str
     organization: str | None = None
     phone: str | None = None
+    is_admin: bool = False
     created_at: datetime

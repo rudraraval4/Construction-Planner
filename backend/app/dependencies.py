@@ -25,6 +25,11 @@ def _extract_access_token(request: Request) -> str | None:
     return None
 
 
+class ForbiddenError(AppError):
+    status_code = 403
+    code = "forbidden"
+
+
 def get_current_user(
     request: Request,
     db: Session = Depends(get_db),
@@ -47,3 +52,10 @@ def get_current_user(
     if user is None:
         raise credentials_exc
     return user
+
+
+def require_admin(current_user: User = Depends(get_current_user)) -> User:
+    """Allow only admin users. 403 otherwise."""
+    if not current_user.is_admin:
+        raise ForbiddenError("Admin privileges required")
+    return current_user

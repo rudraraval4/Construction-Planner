@@ -4,6 +4,7 @@ export interface User {
   name: string;
   organization: string | null;
   phone: string | null;
+  is_admin: boolean;
   created_at: string;
 }
 

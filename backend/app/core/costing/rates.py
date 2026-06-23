@@ -1,18 +1,54 @@
-"""Rate resolver: user override → city → state → pan-India fallback."""
+"""Rate resolver: user override → city → pan-India fallback.
+
+Rates live in the `rates` DB table. They're loaded once into the same nested
+shape the resolver has always consumed and cached process-wide; admin edits call
+`invalidate_rate_cache()` so the next resolution reflects the change.
+"""
 
 from __future__ import annotations
 
-import json
-from functools import lru_cache
-from pathlib import Path
-
-DATA_FILE = Path(__file__).resolve().parent.parent.parent / "data" / "rates_seed.json"
+# Process-wide cache of the resolved rate tree. None = not loaded yet.
+_RATE_CACHE: dict | None = None
 
 
-@lru_cache(maxsize=1)
+def _build_rate_tree_from_db() -> dict:
+    """Materialize the `rates` table into {pan_india: {...}, cities: {...}}."""
+    # Imported lazily to avoid a circular import at module load.
+    from app.database import SessionLocal
+    from app.models import Rate
+
+    tree: dict = {
+        "pan_india": {"materials": {}, "labor": {}, "composite_per_sqft": {}, "fixed": {}},
+        "cities": {},
+    }
+    db = SessionLocal()
+    try:
+        for r in db.query(Rate).all():
+            if r.scope == "pan":
+                tree["pan_india"].setdefault(r.bucket, {})[r.code] = {
+                    "rate": r.value,
+                    "unit": r.unit,
+                    "description": r.description,
+                }
+            else:  # city scope: stored as a plain value (matches legacy shape)
+                city = tree["cities"].setdefault(r.scope_key, {})
+                city.setdefault(r.bucket, {})[r.code] = r.value
+    finally:
+        db.close()
+    return tree
+
+
 def _load_rates() -> dict:
-    with open(DATA_FILE, encoding="utf-8") as f:
-        return json.load(f)
+    global _RATE_CACHE
+    if _RATE_CACHE is None:
+        _RATE_CACHE = _build_rate_tree_from_db()
+    return _RATE_CACHE
+
+
+def invalidate_rate_cache() -> None:
+    """Drop the cached rate tree so the next resolution reloads from the DB."""
+    global _RATE_CACHE
+    _RATE_CACHE = None
 
 
 class RateResolver:

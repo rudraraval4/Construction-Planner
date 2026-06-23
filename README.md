@@ -27,7 +27,7 @@ Implemented:
 
 BOQ + Costing for Indian construction patterns. User inputs project parameters via the wizard; app generates Bill of Quantities, material requirements, and itemized cost estimate with GST.
 
-Rate resolution: user override → city → state → pan-India default.
+Rate resolution: user override → city → pan-India default.
 
 ## Quickstart
 
@@ -39,13 +39,21 @@ python -m venv .venv
 pip install -r requirements.txt
 copy .env.example .env          # then edit .env (see Configuration below)
 alembic upgrade head            # create / migrate the database schema
+python -m app.seed              # load construction rates into the DB
 uvicorn app.main:app --reload
 ```
 API docs: http://localhost:8000/docs
 
 > In development (`ENVIRONMENT=development`) the app also auto-creates tables on
 > startup, so `alembic upgrade head` is optional locally. In production it is
-> required — auto-create is disabled.
+> required — auto-create is disabled. `python -m app.seed` is required once to
+> populate the `rates` table (idempotent — safe to re-run).
+
+To manage rates from the UI, promote a user to admin:
+```bash
+python -m app.seed --admin you@example.com
+```
+Admins then see a **Rates** screen at `/admin/rates` to edit rates without a deploy.
 
 ### Frontend
 ```bash

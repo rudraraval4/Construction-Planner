@@ -5,7 +5,7 @@ from slowapi.errors import RateLimitExceeded
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from app.api import auth, calculations, custom_boq, planning, projects, rates
+from app.api import admin, auth, calculations, custom_boq, planning, projects, rates
 from app.config import settings
 from app.core.errors import AppError, register_exception_handlers
 from app.core.logging import get_logger, setup_logging
@@ -53,6 +53,7 @@ app.include_router(calculations.router, prefix="/projects", tags=["calculations"
 app.include_router(rates.router, prefix="/projects", tags=["rates"])
 app.include_router(planning.router, prefix="/projects", tags=["planning"])
 app.include_router(custom_boq.router, prefix="/projects", tags=["custom-boq"])
+app.include_router(admin.router, prefix="/admin", tags=["admin"])
 
 
 @app.get("/")
