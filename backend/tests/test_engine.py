@@ -1,0 +1,91 @@
+"""Golden-number and invariant tests for the costing engine.
+
+These lock the engine's output for a known input so accidental changes to
+constants or formulas are caught. Built on in-memory model instances (no DB).
+"""
+
+import pytest
+
+from app.core.engine import calculate
+from app.models import Project, ProjectSpecs
+
+
+def _project(**overrides) -> Project:
+    base = {
+        "id": 1,
+        "name": "Test",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "floors": 2,
+        "total_bua_sqft": 2000.0,
+        "rate_overrides": "{}",
+    }
+    base.update(overrides)
+    return Project(**base)
+
+
+def _specs(**overrides) -> ProjectSpecs:
+    base = {
+        "concrete_grade": "M25",
+        "steel_grade": "Fe500",
+        "wall_material": "aac",
+        "quality_tier": "standard",
+    }
+    base.update(overrides)
+    return ProjectSpecs(**base)
+
+
+def test_golden_total_for_known_aac_project():
+    """Locks the full output for AAC, M25, 2 floors, 2000 sqft, Pune."""
+    result = calculate(_project(), _specs())
+    cs = result.cost_summary
+    assert cs["total_cost"] == pytest.approx(3945280.56)
+    assert cs["subtotal"] == pytest.approx(2698513.4)
+    assert cs["cost_per_sqft"] == pytest.approx(1972.64)
+    assert cs["rate_source"] == "city:Pune"
+    assert len(result.boq) == 23
+
+
+def test_cost_summary_is_internally_consistent():
+    cs = calculate(_project(), _specs()).cost_summary
+    assert cs["subtotal"] == pytest.approx(
+        cs["material_cost"] + cs["labor_cost"] + cs["equipment_cost"], rel=1e-3
+    )
+    assert cs["overhead_amount"] == pytest.approx(
+        cs["subtotal"] * cs["overhead_percent"] / 100, rel=1e-3
+    )
+    pre_tax = cs["subtotal"] + cs["overhead_amount"] + cs["contingency_amount"]
+    assert cs["gst_amount"] == pytest.approx(pre_tax * cs["gst_percent"] / 100, rel=1e-3)
+    assert cs["total_cost"] == pytest.approx(pre_tax + cs["gst_amount"], rel=1e-3)
+
+
+def test_aac_uses_block_masonry_not_redbrick_fallback():
+    result = calculate(_project(), _specs(wall_material="aac"))
+    assert any("AAC" in row.description for row in result.boq)
+    assert "aac" in result.materials
+    assert not any("red-brick density" in n for n in result.cost_summary["defaults_applied"])
+
+
+def test_freeform_aac_text_normalizes_to_aac():
+    """'AAC block' (free-form) must resolve to the AAC path, not red brick."""
+    result = calculate(_project(), _specs(wall_material="AAC block"))
+    assert any("AAC" in row.description for row in result.boq)
+    assert not any("red-brick density" in n for n in result.cost_summary["defaults_applied"])
+
+
+def test_aac_is_cheaper_than_red_brick():
+    aac = calculate(_project(), _specs(wall_material="aac")).cost_summary["total_cost"]
+    brick = calculate(_project(), _specs(wall_material="red_brick")).cost_summary["total_cost"]
+    assert aac < brick
+
+
+def test_calculation_is_deterministic():
+    a = calculate(_project(), _specs()).cost_summary["total_cost"]
+    b = calculate(_project(), _specs()).cost_summary["total_cost"]
+    assert a == b
+
+
+def test_higher_quality_tier_costs_more():
+    basic = calculate(_project(), _specs(quality_tier="basic")).cost_summary["total_cost"]
+    luxury = calculate(_project(), _specs(quality_tier="luxury")).cost_summary["total_cost"]
+    assert luxury > basic
