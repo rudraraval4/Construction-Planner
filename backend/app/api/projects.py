@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import func
 from sqlalchemy.orm import Session
@@ -61,6 +61,8 @@ def get_stats(
 
 @router.get("", response_model=list[ProjectOut])
 def list_projects(
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -68,6 +70,8 @@ def list_projects(
         db.query(Project)
         .filter(Project.user_id == current_user.id)
         .order_by(Project.updated_at.desc())
+        .offset(offset)
+        .limit(limit)
         .all()
     )
 

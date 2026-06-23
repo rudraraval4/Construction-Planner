@@ -7,7 +7,9 @@ from sqlalchemy.orm import Session
 
 from app.core.compliance import generate_compliance
 from app.core.engine import calculate
+from app.core.errors import AppError, CalculationError
 from app.core.inputs import build_inputs
+from app.core.logging import get_logger
 from app.core.pdf import generate_report_pdf
 from app.core.schedule import generate_schedule
 from app.database import get_db
@@ -50,6 +52,7 @@ class ScenarioRequest(BaseModel):
 
 
 router = APIRouter()
+logger = get_logger("app.calculations")
 
 
 def _get_owned(project_id: int, user: User, db: Session) -> Project:
@@ -67,7 +70,16 @@ def run_calculation(
 ):
     project = _get_owned(project_id, current_user, db)
 
-    result = calculate(project, project.specs)
+    try:
+        result = calculate(project, project.specs)
+    except AppError:
+        raise
+    except Exception as exc:
+        logger.exception("Engine failed for project %s", project_id)
+        raise CalculationError(
+            "Could not compute the estimate from the provided inputs. "
+            "Check project specifications and try again."
+        ) from exc
 
     # Wipe previous engine-generated results (preserve user-added custom rows)
     db.query(BOQItem).filter(
@@ -160,9 +172,14 @@ def run_calculation(
     )
 
     # ----- Auto-generate schedule -----
-    inp = build_inputs(project, project.specs)
-    bua_sqft = project.total_bua_sqft or (1000.0 * (project.floors or 1))
-    activities = generate_schedule(inp, bua_sqft)
+    try:
+        inp = build_inputs(project, project.specs)
+        bua_sqft = project.total_bua_sqft or (1000.0 * (project.floors or 1))
+        activities = generate_schedule(inp, bua_sqft)
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Schedule generation failed for project %s", project_id)
+        raise CalculationError("Could not generate the construction schedule.") from exc
     db.query(ScheduleActivity).filter(ScheduleActivity.project_id == project_id).delete()
     for i, a in enumerate(activities):
         db.add(
@@ -203,7 +220,12 @@ def run_calculation(
         )
 
     project.status = "calculated"
-    db.commit()
+    try:
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        logger.exception("Failed to persist calculation for project %s", project_id)
+        raise CalculationError("Could not save the calculation result.") from exc
 
     return _build_report(project_id, db, defaults=cs["defaults_applied"])
 

@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     environment: str = "development"  # set to "production" to enforce hardening checks
+    log_level: str = "INFO"
     database_url: str = "sqlite:///./construction_planner.db"
     jwt_secret: str = "dev-secret-change-me"
     jwt_algorithm: str = "HS256"
