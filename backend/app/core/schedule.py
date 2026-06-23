@@ -43,74 +43,183 @@ def generate_schedule(inp: EngineInputs, total_bua_sqft: float) -> list[Activity
     F = inp.floors
     A: list[Activity] = []
 
-    A.append(Activity("mobilization", "Mobilization & site office setup",
-                      "Pre-construction", 5))
-    A.append(Activity("layout", "Survey, marking & layout",
-                      "Pre-construction", 3, ["mobilization"]))
+    A.append(Activity("mobilization", "Mobilization & site office setup", "Pre-construction", 5))
+    A.append(
+        Activity("layout", "Survey, marking & layout", "Pre-construction", 3, ["mobilization"])
+    )
 
-    A.append(Activity("excavation", "Excavation & soil disposal",
-                      "Substructure", _scale(8, total_bua_sqft), ["layout"]))
-    A.append(Activity("pcc", "PCC bedding under footings",
-                      "Substructure", 5, ["excavation"]))
-    A.append(Activity("footings", "Footings & column starters",
-                      "Substructure", _scale(10, total_bua_sqft), ["pcc"]))
-    A.append(Activity("plinth", "Plinth beams & filling",
-                      "Substructure", _scale(12, total_bua_sqft), ["footings"]))
+    A.append(
+        Activity(
+            "excavation",
+            "Excavation & soil disposal",
+            "Substructure",
+            _scale(8, total_bua_sqft),
+            ["layout"],
+        )
+    )
+    A.append(Activity("pcc", "PCC bedding under footings", "Substructure", 5, ["excavation"]))
+    A.append(
+        Activity(
+            "footings",
+            "Footings & column starters",
+            "Substructure",
+            _scale(10, total_bua_sqft),
+            ["pcc"],
+        )
+    )
+    A.append(
+        Activity(
+            "plinth",
+            "Plinth beams & filling",
+            "Substructure",
+            _scale(12, total_bua_sqft),
+            ["footings"],
+        )
+    )
 
     # Superstructure — one cycle per floor (columns → beam+slab)
     last_floor_key = "plinth"
     for i in range(F):
         col = f"columns_f{i}"
         slab = f"slab_f{i}"
-        A.append(Activity(col, f"Floor {i} columns & shuttering",
-                          "Superstructure", _scale(14, total_bua_sqft / F, ref=900),
-                          [last_floor_key]))
-        A.append(Activity(slab, f"Floor {i} beams + slab pour + curing",
-                          "Superstructure", _scale(18, total_bua_sqft / F, ref=900),
-                          [col]))
+        A.append(
+            Activity(
+                col,
+                f"Floor {i} columns & shuttering",
+                "Superstructure",
+                _scale(14, total_bua_sqft / F, ref=900),
+                [last_floor_key],
+            )
+        )
+        A.append(
+            Activity(
+                slab,
+                f"Floor {i} beams + slab pour + curing",
+                "Superstructure",
+                _scale(18, total_bua_sqft / F, ref=900),
+                [col],
+            )
+        )
         last_floor_key = slab
 
-    A.append(Activity("brickwork", "Brick / block masonry (all floors)",
-                      "Walls", _scale(28, total_bua_sqft), [last_floor_key]))
+    A.append(
+        Activity(
+            "brickwork",
+            "Brick / block masonry (all floors)",
+            "Walls",
+            _scale(28, total_bua_sqft),
+            [last_floor_key],
+        )
+    )
 
     # Parallel first-fix MEP starts midway through brickwork
-    A.append(Activity("elec_first_fix", "Electrical first-fix (conduits, chasing)",
-                      "MEP first fix", _scale(18, total_bua_sqft),
-                      ["brickwork"], parallel_hint="overlaps plumbing first-fix"))
-    A.append(Activity("plumb_first_fix", "Plumbing first-fix (lines, drains)",
-                      "MEP first fix", _scale(18, total_bua_sqft),
-                      ["brickwork"], parallel_hint="overlaps electrical first-fix"))
+    A.append(
+        Activity(
+            "elec_first_fix",
+            "Electrical first-fix (conduits, chasing)",
+            "MEP first fix",
+            _scale(18, total_bua_sqft),
+            ["brickwork"],
+            parallel_hint="overlaps plumbing first-fix",
+        )
+    )
+    A.append(
+        Activity(
+            "plumb_first_fix",
+            "Plumbing first-fix (lines, drains)",
+            "MEP first fix",
+            _scale(18, total_bua_sqft),
+            ["brickwork"],
+            parallel_hint="overlaps electrical first-fix",
+        )
+    )
 
-    A.append(Activity("plaster_internal", "Internal plaster",
-                      "Finishing", _scale(22, total_bua_sqft),
-                      ["elec_first_fix", "plumb_first_fix"]))
-    A.append(Activity("plaster_external", "External plaster",
-                      "Finishing", _scale(18, total_bua_sqft),
-                      ["brickwork"]))
+    A.append(
+        Activity(
+            "plaster_internal",
+            "Internal plaster",
+            "Finishing",
+            _scale(22, total_bua_sqft),
+            ["elec_first_fix", "plumb_first_fix"],
+        )
+    )
+    A.append(
+        Activity(
+            "plaster_external",
+            "External plaster",
+            "Finishing",
+            _scale(18, total_bua_sqft),
+            ["brickwork"],
+        )
+    )
 
-    A.append(Activity("doors_windows", "Door & window frames + shutters",
-                      "Finishing", _scale(20, total_bua_sqft), ["plaster_internal"]))
-    A.append(Activity("flooring", "Flooring & dado tiling",
-                      "Finishing", _scale(22, total_bua_sqft), ["plaster_internal"]))
+    A.append(
+        Activity(
+            "doors_windows",
+            "Door & window frames + shutters",
+            "Finishing",
+            _scale(20, total_bua_sqft),
+            ["plaster_internal"],
+        )
+    )
+    A.append(
+        Activity(
+            "flooring",
+            "Flooring & dado tiling",
+            "Finishing",
+            _scale(22, total_bua_sqft),
+            ["plaster_internal"],
+        )
+    )
 
-    A.append(Activity("painting_internal", "Internal painting (primer + 2 coats)",
-                      "Finishing", _scale(15, total_bua_sqft),
-                      ["flooring", "doors_windows"]))
-    A.append(Activity("painting_external", "External painting (weatherproof)",
-                      "Finishing", _scale(12, total_bua_sqft), ["plaster_external"]))
+    A.append(
+        Activity(
+            "painting_internal",
+            "Internal painting (primer + 2 coats)",
+            "Finishing",
+            _scale(15, total_bua_sqft),
+            ["flooring", "doors_windows"],
+        )
+    )
+    A.append(
+        Activity(
+            "painting_external",
+            "External painting (weatherproof)",
+            "Finishing",
+            _scale(12, total_bua_sqft),
+            ["plaster_external"],
+        )
+    )
 
-    A.append(Activity("elec_second_fix", "Electrical second-fix & fixtures",
-                      "MEP second fix", _scale(12, total_bua_sqft),
-                      ["painting_internal"]))
-    A.append(Activity("plumb_second_fix", "Plumbing second-fix & sanitaryware",
-                      "MEP second fix", _scale(12, total_bua_sqft),
-                      ["painting_internal"]))
+    A.append(
+        Activity(
+            "elec_second_fix",
+            "Electrical second-fix & fixtures",
+            "MEP second fix",
+            _scale(12, total_bua_sqft),
+            ["painting_internal"],
+        )
+    )
+    A.append(
+        Activity(
+            "plumb_second_fix",
+            "Plumbing second-fix & sanitaryware",
+            "MEP second fix",
+            _scale(12, total_bua_sqft),
+            ["painting_internal"],
+        )
+    )
 
-    A.append(Activity("cleanup", "Snagging, cleanup & rectifications",
-                      "Handover", 7, ["elec_second_fix", "plumb_second_fix",
-                                       "painting_external"]))
-    A.append(Activity("handover", "Final inspection & handover",
-                      "Handover", 3, ["cleanup"]))
+    A.append(
+        Activity(
+            "cleanup",
+            "Snagging, cleanup & rectifications",
+            "Handover",
+            7,
+            ["elec_second_fix", "plumb_second_fix", "painting_external"],
+        )
+    )
+    A.append(Activity("handover", "Final inspection & handover", "Handover", 3, ["cleanup"]))
 
     # ---- Resolve start/end days topologically ----
     by_key = {a.key: a for a in A}

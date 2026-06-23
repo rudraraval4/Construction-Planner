@@ -4,8 +4,16 @@ interface Row {
 }
 
 const PALETTE = [
-  "#d97706", "#059669", "#0284c7", "#7c3aed", "#db2777",
-  "#65a30d", "#0891b2", "#c2410c", "#9333ea", "#4d7c0f",
+  "#d97706",
+  "#059669",
+  "#0284c7",
+  "#7c3aed",
+  "#db2777",
+  "#65a30d",
+  "#0891b2",
+  "#c2410c",
+  "#9333ea",
+  "#4d7c0f",
 ];
 
 export function CategoryBars({ rows }: { rows: Row[] }) {

@@ -28,7 +28,9 @@ export default function AdvancedParamsModal({
   concreteLabel,
   wallLabel,
 }: Props) {
-  const [cement, setCement] = useState<number | null>(initialValues.custom_cement_bags_per_cum ?? null);
+  const [cement, setCement] = useState<number | null>(
+    initialValues.custom_cement_bags_per_cum ?? null,
+  );
   const [blocks, setBlocks] = useState<number | null>(initialValues.custom_blocks_per_cum ?? null);
   const [mortar, setMortar] = useState<number | null>(initialValues.custom_mortar_fraction ?? null);
 
@@ -66,8 +68,8 @@ export default function AdvancedParamsModal({
           <div>
             <h2 className="text-lg font-semibold text-slate-900">Advanced parameters</h2>
             <p className="mt-0.5 text-xs text-slate-500">
-              Help the engine compute material quantities accurately for your custom selection.
-              Skip any field to use the sensible default.
+              Help the engine compute material quantities accurately for your custom selection. Skip
+              any field to use the sensible default.
             </p>
           </div>
           <button
@@ -82,7 +84,8 @@ export default function AdvancedParamsModal({
           {showConcrete && (
             <section className="rounded-md border border-amber-200 bg-amber-50/40 p-4">
               <p className="mb-2 text-sm font-semibold text-amber-900">
-                Concrete: <span className="font-normal italic">{concreteLabel || "custom grade"}</span>
+                Concrete:{" "}
+                <span className="font-normal italic">{concreteLabel || "custom grade"}</span>
               </p>
               <Field
                 label="Cement bags / cum"
@@ -117,11 +120,7 @@ export default function AdvancedParamsModal({
                     placeholder="e.g., 140"
                   />
                 </Field>
-                <Field
-                  label="Mortar fraction"
-                  hint="Brick≈0.25, blocks≈0.10–0.15"
-                  optional
-                >
+                <Field label="Mortar fraction" hint="Brick≈0.25, blocks≈0.10–0.15" optional>
                   <NumberInput
                     value={mortar}
                     onChange={setMortar}

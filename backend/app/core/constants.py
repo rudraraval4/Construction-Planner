@@ -18,9 +18,9 @@ CONCRETE_MIX = {
 
 # Cement bags (50 kg) + sand (cum) per cum of MORTAR
 MORTAR_MIX = {
-    "1:3": {"cement_bags": 8.6, "sand_cum": 1.0},   # ceiling plaster
-    "1:4": {"cement_bags": 6.0, "sand_cum": 1.0},   # plaster
-    "1:6": {"cement_bags": 4.4, "sand_cum": 1.0},   # brickwork
+    "1:3": {"cement_bags": 8.6, "sand_cum": 1.0},  # ceiling plaster
+    "1:4": {"cement_bags": 6.0, "sand_cum": 1.0},  # plaster
+    "1:6": {"cement_bags": 4.4, "sand_cum": 1.0},  # brickwork
 }
 
 # Steel reinforcement (kg) per cum of CONCRETE — IS 456 thumb rules
@@ -34,7 +34,7 @@ STEEL_KG_PER_CUM = {
 }
 
 # Brick / block
-BRICKS_PER_CUM = 500             # 230x115x75 + 10mm mortar
+BRICKS_PER_CUM = 500  # 230x115x75 + 10mm mortar
 # AAC block 600x200x200 (≈0.024 cum/block) + thin-bed joint → ~41 blocks/cum.
 # AAC is costed per cum (see engine), so this is reference/fallback only.
 AAC_BLOCKS_PER_CUM = 41

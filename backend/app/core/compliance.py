@@ -4,6 +4,7 @@ Returns approvals/NOCs/inspections required, city-aware where possible.
 """
 
 from dataclasses import dataclass
+
 from app.core.inputs import EngineInputs
 
 
@@ -12,9 +13,9 @@ class ComplianceTemplate:
     code: str
     title: str
     description: str
-    phase: str            # pre / during / post
+    phase: str  # pre / during / post
     authority: str
-    priority: str         # high / medium / low
+    priority: str  # high / medium / low
 
     def to_dict(self) -> dict:
         return {

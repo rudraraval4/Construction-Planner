@@ -43,8 +43,7 @@ interface Props {
 export default function StructureStep({ data, onChange }: Props) {
   const concreteCustomValue =
     !!data.concrete_grade && !KNOWN_CONCRETE.includes(data.concrete_grade);
-  const wallCustomValue =
-    !!data.wall_material && !KNOWN_WALL.includes(data.wall_material);
+  const wallCustomValue = !!data.wall_material && !KNOWN_WALL.includes(data.wall_material);
   const [concreteOther, setConcreteOther] = useState(concreteCustomValue);
   const [wallOther, setWallOther] = useState(wallCustomValue);
   const showConcreteAdvanced = concreteOther || concreteCustomValue;
@@ -56,9 +55,7 @@ export default function StructureStep({ data, onChange }: Props) {
   }
 
   const concreteBarValue =
-    data.custom_cement_bags_per_cum != null
-      ? `${data.custom_cement_bags_per_cum} bags/cum`
-      : null;
+    data.custom_cement_bags_per_cum != null ? `${data.custom_cement_bags_per_cum} bags/cum` : null;
   const wallBarValue =
     data.custom_blocks_per_cum != null || data.custom_mortar_fraction != null
       ? [

@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, func
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
 
@@ -14,10 +14,10 @@ class BOQItem(Base):
         ForeignKey("projects.id", ondelete="CASCADE"), index=True
     )
     sequence: Mapped[int] = mapped_column(Integer, default=0)
-    category: Mapped[str] = mapped_column(String(60))           # earthwork, concrete, brickwork...
+    category: Mapped[str] = mapped_column(String(60))  # earthwork, concrete, brickwork...
     code: Mapped[str | None] = mapped_column(String(40), nullable=True)
     description: Mapped[str] = mapped_column(String(300))
-    unit: Mapped[str] = mapped_column(String(20))                # cum, sqm, rmt, nos, kg, bag
+    unit: Mapped[str] = mapped_column(String(20))  # cum, sqm, rmt, nos, kg, bag
     quantity: Mapped[float] = mapped_column(Float)
     rate: Mapped[float] = mapped_column(Float)
     amount: Mapped[float] = mapped_column(Float)
@@ -32,7 +32,9 @@ class MaterialRequirement(Base):
     project_id: Mapped[int] = mapped_column(
         ForeignKey("projects.id", ondelete="CASCADE"), index=True
     )
-    material: Mapped[str] = mapped_column(String(60))   # cement, steel, sand, aggregate, brick, water
+    material: Mapped[str] = mapped_column(
+        String(60)
+    )  # cement, steel, sand, aggregate, brick, water
     unit: Mapped[str] = mapped_column(String(20))
     quantity: Mapped[float] = mapped_column(Float)
     rate: Mapped[float] = mapped_column(Float)

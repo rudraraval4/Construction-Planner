@@ -1,12 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStore } from "@/stores/authStore";
-import {
-  deleteProject,
-  getProjectStats,
-  listProjects,
-  type ProjectStats,
-} from "@/api/projects";
+import { deleteProject, getProjectStats, listProjects, type ProjectStats } from "@/api/projects";
 import type { Project } from "@/types";
 
 type StatusFilter = "all" | "draft" | "calculated";
@@ -30,7 +25,11 @@ function fmtRelative(iso: string): string {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   if (days < 7) return `${days}d ago`;
-  return new Date(iso).toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 export default function Dashboard() {
@@ -129,10 +128,25 @@ export default function Dashboard() {
         {/* Stats strip */}
         {stats && stats.total_projects > 0 && (
           <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <StatCard label="Projects" value={String(stats.total_projects)} sub={`${stats.draft_count} draft · ${stats.calculated_count} calculated`} />
-            <StatCard label="Total Built-up" value={`${stats.total_bua_sqft.toLocaleString("en-IN")} sqft`} />
-            <StatCard label="Pipeline Value" value={fmtINR(stats.total_cost)} sub="Across calculated projects" accent />
-            <StatCard label="Avg Cost / sqft" value={stats.avg_cost_per_sqft > 0 ? fmtINR(stats.avg_cost_per_sqft) : "—"} />
+            <StatCard
+              label="Projects"
+              value={String(stats.total_projects)}
+              sub={`${stats.draft_count} draft · ${stats.calculated_count} calculated`}
+            />
+            <StatCard
+              label="Total Built-up"
+              value={`${stats.total_bua_sqft.toLocaleString("en-IN")} sqft`}
+            />
+            <StatCard
+              label="Pipeline Value"
+              value={fmtINR(stats.total_cost)}
+              sub="Across calculated projects"
+              accent
+            />
+            <StatCard
+              label="Avg Cost / sqft"
+              value={stats.avg_cost_per_sqft > 0 ? fmtINR(stats.avg_cost_per_sqft) : "—"}
+            />
           </div>
         )}
 
@@ -151,9 +165,7 @@ export default function Dashboard() {
                   key={s}
                   onClick={() => setStatus(s)}
                   className={`rounded px-2.5 py-1 text-xs font-medium capitalize transition ${
-                    status === s
-                      ? "bg-brand-600 text-white"
-                      : "text-slate-700 hover:bg-slate-100"
+                    status === s ? "bg-brand-600 text-white" : "text-slate-700 hover:bg-slate-100"
                   }`}
                 >
                   {s}
@@ -186,7 +198,10 @@ export default function Dashboard() {
           <div className="rounded-lg border border-dashed border-slate-300 p-12 text-center">
             <p className="text-slate-600">No projects match your filters.</p>
             <button
-              onClick={() => { setSearch(""); setStatus("all"); }}
+              onClick={() => {
+                setSearch("");
+                setStatus("all");
+              }}
               className="mt-2 text-sm text-brand-700 hover:underline"
             >
               Clear filters
@@ -195,7 +210,13 @@ export default function Dashboard() {
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((p) => (
-              <ProjectCard key={p.id} project={p} onDelete={handleDelete} onClick={() => navigate(`/projects/${p.id}`)} onReport={() => navigate(`/projects/${p.id}/report`)} />
+              <ProjectCard
+                key={p.id}
+                project={p}
+                onDelete={handleDelete}
+                onClick={() => navigate(`/projects/${p.id}`)}
+                onReport={() => navigate(`/projects/${p.id}/report`)}
+              />
             ))}
           </div>
         )}
@@ -204,11 +225,25 @@ export default function Dashboard() {
   );
 }
 
-function StatCard({ label, value, sub, accent }: { label: string; value: string; sub?: string; accent?: boolean }) {
+function StatCard({
+  label,
+  value,
+  sub,
+  accent,
+}: {
+  label: string;
+  value: string;
+  sub?: string;
+  accent?: boolean;
+}) {
   return (
-    <div className={`rounded-lg border p-4 ${accent ? "border-brand-200 bg-brand-50/40" : "border-slate-200 bg-white"}`}>
+    <div
+      className={`rounded-lg border p-4 ${accent ? "border-brand-200 bg-brand-50/40" : "border-slate-200 bg-white"}`}
+    >
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={`mt-1 text-xl font-semibold ${accent ? "text-brand-700" : "text-slate-900"}`}>{value}</p>
+      <p className={`mt-1 text-xl font-semibold ${accent ? "text-brand-700" : "text-slate-900"}`}>
+        {value}
+      </p>
       {sub && <p className="mt-0.5 text-xs text-slate-500">{sub}</p>}
     </div>
   );
@@ -231,13 +266,13 @@ function ProjectCard({
     <div className="group flex flex-col rounded-lg border border-slate-200 bg-white p-5 shadow-sm transition hover:border-brand-300 hover:shadow-md">
       <div className="flex items-start justify-between">
         <button onClick={onClick} className="min-w-0 flex-1 text-left">
-          <h3 className="truncate font-semibold text-slate-900" title={p.name}>{p.name}</h3>
+          <h3 className="truncate font-semibold text-slate-900" title={p.name}>
+            {p.name}
+          </h3>
           <div className="mt-1 flex flex-wrap items-center gap-1.5">
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${
-                isCalc
-                  ? "bg-emerald-50 text-emerald-700"
-                  : "bg-slate-100 text-slate-600"
+                isCalc ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"
               }`}
             >
               {p.status}
@@ -261,14 +296,15 @@ function ProjectCard({
         <dl className="space-y-1 text-sm text-slate-600">
           <Row label={p.client_name ? "Client" : "City"} value={p.client_name ?? p.city ?? "—"} />
           {p.client_name && p.city && <Row label="City" value={p.city} />}
-          <Row label="Built-up" value={p.total_bua_sqft ? `${p.total_bua_sqft.toLocaleString("en-IN")} sqft` : "—"} />
+          <Row
+            label="Built-up"
+            value={p.total_bua_sqft ? `${p.total_bua_sqft.toLocaleString("en-IN")} sqft` : "—"}
+          />
           <Row label="Floors" value={p.floors != null ? String(p.floors) : "—"} />
         </dl>
       </button>
 
-      <p className="mt-3 text-[11px] text-slate-400">
-        Updated {fmtRelative(p.updated_at)}
-      </p>
+      <p className="mt-3 text-[11px] text-slate-400">Updated {fmtRelative(p.updated_at)}</p>
 
       <div className="mt-3 flex gap-2 border-t border-slate-100 pt-3">
         <button
@@ -298,7 +334,9 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between gap-2">
       <dt className="text-slate-500">{label}</dt>
-      <dd className="truncate font-medium text-slate-900" title={value}>{value}</dd>
+      <dd className="truncate font-medium text-slate-900" title={value}>
+        {value}
+      </dd>
     </div>
   );
 }

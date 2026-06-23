@@ -50,7 +50,7 @@ class BOQRow:
 class CalculationResult:
     inputs: EngineInputs
     boq: list[BOQRow] = field(default_factory=list)
-    materials: dict = field(default_factory=dict)        # name → {qty, unit, rate, amount}
+    materials: dict = field(default_factory=dict)  # name → {qty, unit, rate, amount}
     rate_source: str = "pan_india"
     cost_summary: dict = field(default_factory=dict)
 
@@ -83,6 +83,7 @@ KNOWN_WALL = {"red_brick", "aac", "fly_ash"}
 
 def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult:
     import json as _json
+
     inp = build_inputs(project, specs)
     try:
         overrides = _json.loads(project.rate_overrides or "{}")
@@ -110,12 +111,17 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
         boq.append(BOQRow(seq, cat, desc, unit, round(qty, 2), round(rate, 2), amt, notes))
 
     # --- Earthwork ---
-    add("Earthwork", "Excavation in ordinary soil for foundations", "cum",
-        excav, 180.0, "Includes lift up to 1.5m and disposal within 50m")
+    add(
+        "Earthwork",
+        "Excavation in ordinary soil for foundations",
+        "cum",
+        excav,
+        180.0,
+        "Includes lift up to 1.5m and disposal within 50m",
+    )
 
     # --- PCC ---
-    add("Concrete", "PCC M10 (1:3:6) under footings and plinth beams", "cum",
-        pcc, 4500.0)
+    add("Concrete", "PCC M10 (1:3:6) under footings and plinth beams", "cum", pcc, 4500.0)
 
     # --- RCC by element (rate from materials + labor — using ready-mix benchmark) ---
     if inp.concrete_grade not in KNOWN_CONCRETE:
@@ -140,8 +146,13 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
 
     # --- Steel ---
     steel_rate = rates.must("steel_tmt_fe500_kg")
-    add("Reinforcement", f"TMT {inp.steel_grade} steel — bending, cutting, tying",
-        "kg", matls["steel_kg"], steel_rate)
+    add(
+        "Reinforcement",
+        f"TMT {inp.steel_grade} steel — bending, cutting, tying",
+        "kg",
+        matls["steel_kg"],
+        steel_rate,
+    )
 
     # --- Brickwork ---
     if inp.wall_material not in KNOWN_WALL:
@@ -162,23 +173,38 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
             )
     if inp.wall_material == "aac":
         aac_rate = rates.must("brick_aac_cum")
-        add("Masonry", "AAC block masonry (external + internal)", "cum",
-            bricks["total"], aac_rate + 1200, "Includes labor")
+        add(
+            "Masonry",
+            "AAC block masonry (external + internal)",
+            "cum",
+            bricks["total"],
+            aac_rate + 1200,
+            "Includes labor",
+        )
     elif inp.wall_material == "fly_ash":
         fa_rate = rates.get("brick_fly_ash_per_1000") or rates.must("brick_red_per_1000")
-        add("Masonry", "Fly ash brick masonry (external + internal)", "cum",
-            bricks["total"], (fa_rate / 1000) * C.BRICKS_PER_CUM + 2200,
-            "Includes mortar + labor")
+        add(
+            "Masonry",
+            "Fly ash brick masonry (external + internal)",
+            "cum",
+            bricks["total"],
+            (fa_rate / 1000) * C.BRICKS_PER_CUM + 2200,
+            "Includes mortar + labor",
+        )
     else:
         red_rate = rates.must("brick_red_per_1000")
-        add("Masonry", "Red brick masonry (external + internal)", "cum",
-            bricks["total"], (red_rate / 1000) * C.BRICKS_PER_CUM + 2400,
-            "Includes CM 1:6 mortar + labor")
+        add(
+            "Masonry",
+            "Red brick masonry (external + internal)",
+            "cum",
+            bricks["total"],
+            (red_rate / 1000) * C.BRICKS_PER_CUM + 2400,
+            "Includes CM 1:6 mortar + labor",
+        )
 
     # --- Plaster ---
     add("Plaster", "Internal plaster (CM 1:4, 12 mm)", "sqm", plaster["internal"], 220.0)
-    add("Plaster", "External plaster (CM 1:4, 20 mm, 2 coats)", "sqm",
-        plaster["external"], 340.0)
+    add("Plaster", "External plaster (CM 1:4, 20 mm, 2 coats)", "sqm", plaster["external"], 340.0)
     add("Plaster", "Ceiling plaster (CM 1:3, 6 mm)", "sqm", plaster["ceiling"], 180.0)
 
     # --- Flooring ---
@@ -192,10 +218,17 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
             "Adjust via Customize > Materials."
         )
         inp.defaults_applied.append(
-            f"Flooring '{inp.flooring_type}' is custom — fallback rate applied (set actual rate in Customize)"
+            f"Flooring '{inp.flooring_type}' is custom — fallback rate applied "
+            "(set actual rate in Customize)"
         )
-    add("Flooring", f"Flooring — {inp.flooring_type} (carpet area)", "sqft",
-        flr_sqft, floor_rate, floor_note)
+    add(
+        "Flooring",
+        f"Flooring — {inp.flooring_type} (carpet area)",
+        "sqft",
+        flr_sqft,
+        floor_rate,
+        floor_note,
+    )
 
     # --- Painting ---
     paint_areas = fin.paint_areas_sqft(plaster)
@@ -208,20 +241,37 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
             "Adjust via Customize > Materials."
         )
         inp.defaults_applied.append(
-            f"Paint '{inp.paint_type}' is custom — fallback rate applied (set actual rate in Customize)"
+            f"Paint '{inp.paint_type}' is custom — fallback rate applied "
+            "(set actual rate in Customize)"
         )
-    add("Painting", f"Internal paint — {inp.paint_type}", "sqft",
-        paint_areas["internal"], paint_int_rate, paint_note)
-    add("Painting", "External paint — weatherproof emulsion", "sqft",
-        paint_areas["external"], rates.must("paint_external_emulsion"),
-        "Primer + 2 coats weatherproof")
+    add(
+        "Painting",
+        f"Internal paint — {inp.paint_type}",
+        "sqft",
+        paint_areas["internal"],
+        paint_int_rate,
+        paint_note,
+    )
+    add(
+        "Painting",
+        "External paint — weatherproof emulsion",
+        "sqft",
+        paint_areas["external"],
+        rates.must("paint_external_emulsion"),
+        "Primer + 2 coats weatherproof",
+    )
 
     # --- Doors & Windows ---
     doors = fin.doors_count(inp)
     win_sqft = fin.windows_sqft(inp)
     vents = fin.ventilators_count(inp)
-    add("Joinery", "Main entrance door (premium hardwood)", "nos",
-        doors["main"], rates.must("door_main_each"))
+    add(
+        "Joinery",
+        "Main entrance door (premium hardwood)",
+        "nos",
+        doors["main"],
+        rates.must("door_main_each"),
+    )
     dw_is_custom = inp.door_window_type not in KNOWN_DOOR_WINDOW
     if dw_is_custom:
         inp.defaults_applied.append(
@@ -231,35 +281,45 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
     door_label = f"Internal doors ({inp.door_window_type})"
     if dw_is_custom:
         door_label += " — custom, fallback rate"
-    add("Joinery", door_label, "nos",
-        doors["internal"], rates.must(int_door_code))
-    add("Joinery", "Bathroom doors (PVC)", "nos",
-        doors["bathroom"], rates.must("door_bathroom_pvc_each"))
+    add("Joinery", door_label, "nos", doors["internal"], rates.must(int_door_code))
+    add(
+        "Joinery",
+        "Bathroom doors (PVC)",
+        "nos",
+        doors["bathroom"],
+        rates.must("door_bathroom_pvc_each"),
+    )
     win_rate = rates.must(_window_code(inp.door_window_type))
     add("Joinery", "Windows (with frame, glazing, grills)", "sqft", win_sqft, win_rate)
-    add("Joinery", "Ventilators (bath/kitchen)", "nos",
-        vents, rates.must("ventilator_each"))
+    add("Joinery", "Ventilators (bath/kitchen)", "nos", vents, rates.must("ventilator_each"))
 
     # --- MEP (lump sum per sqft BUA) ---
     bua_sqft = inp.total_bua_sqm * C.SQFT_PER_SQM
     e_code = f"electrical_{inp.electrical_tier}_per_sqft_bua"
     p_code = f"plumbing_{inp.plumbing_tier}_per_sqft_bua"
-    add("Electrical", f"Electrical works — {inp.electrical_tier} tier (lump sum)",
-        "sqft", bua_sqft, rates.must(e_code),
-        "Wiring, switches, fixtures, panel, earthing")
-    add("Plumbing", f"Plumbing works — {inp.plumbing_tier} tier (lump sum)",
-        "sqft", bua_sqft, rates.must(p_code),
-        "Pipes, sanitaryware, fittings, water tank")
+    add(
+        "Electrical",
+        f"Electrical works — {inp.electrical_tier} tier (lump sum)",
+        "sqft",
+        bua_sqft,
+        rates.must(e_code),
+        "Wiring, switches, fixtures, panel, earthing",
+    )
+    add(
+        "Plumbing",
+        f"Plumbing works — {inp.plumbing_tier} tier (lump sum)",
+        "sqft",
+        bua_sqft,
+        rates.must(p_code),
+        "Pipes, sanitaryware, fittings, water tank",
+    )
 
     # ===== Materials with rates =====
     mat_records: dict[str, dict[str, Any]] = {}
 
     def mat(name, qty, unit, rate_code, label):
         rate = rates.get(rate_code) or 0.0
-        if rate_code == "brick_red_per_1000" and qty > 0:
-            amt = (qty / 1000) * rate
-        else:
-            amt = qty * rate
+        amt = qty / 1000 * rate if rate_code == "brick_red_per_1000" and qty > 0 else qty * rate
         mat_records[name] = {
             "material": label,
             "quantity": round(qty, 2),

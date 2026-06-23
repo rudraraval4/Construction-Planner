@@ -18,11 +18,7 @@ export default function ProtectedRoute({ children }: { children: React.ReactNode
 
   if (!token) return <Navigate to="/login" replace />;
   if (checking) {
-    return (
-      <div className="flex h-screen items-center justify-center text-slate-500">
-        Loading…
-      </div>
-    );
+    return <div className="flex h-screen items-center justify-center text-slate-500">Loading…</div>;
   }
   return <>{children}</>;
 }

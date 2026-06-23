@@ -10,6 +10,7 @@ import { CategoryBars } from "@/components/charts/CategoryBars";
 import ScheduleView from "@/components/ScheduleView";
 import ComplianceView from "@/components/ComplianceView";
 import { getCompliance, getSchedule, type Compliance, type Schedule } from "@/api/planning";
+import { getApiErrorMessage } from "@/lib/errors";
 import type { BOQItem } from "@/api/reports";
 
 function fmtINR(n: number): string {
@@ -34,7 +35,9 @@ export default function ReportView() {
   const [loading, setLoading] = useState(true);
   const [calculating, setCalculating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<"summary" | "boq" | "materials" | "schedule" | "compliance" | "compare">("summary");
+  const [tab, setTab] = useState<
+    "summary" | "boq" | "materials" | "schedule" | "compliance" | "compare"
+  >("summary");
   const [showRates, setShowRates] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [schedule, setSchedule] = useState<Schedule | null>(null);
@@ -64,7 +67,10 @@ export default function ReportView() {
   // Report is stale if project was updated after report was generated
   const isStale = useMemo(() => {
     if (!project || !report) return false;
-    return new Date(project.updated_at).getTime() > new Date(report.cost_summary.generated_at).getTime() + 1000;
+    return (
+      new Date(project.updated_at).getTime() >
+      new Date(report.cost_summary.generated_at).getTime() + 1000
+    );
   }, [project, report]);
 
   useEffect(() => {
@@ -82,8 +88,8 @@ export default function ReportView() {
       const [sch, cmp] = await Promise.all([getSchedule(projectId), getCompliance(projectId)]);
       setSchedule(sch);
       setCompliance(cmp);
-    } catch (err: any) {
-      setError(err.response?.data?.detail ?? "Calculation failed");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Calculation failed"));
     } finally {
       setCalculating(false);
     }
@@ -107,9 +113,7 @@ export default function ReportView() {
   }, [grouped]);
 
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center text-slate-500">Loading…</div>
-    );
+    return <div className="flex h-screen items-center justify-center text-slate-500">Loading…</div>;
   }
 
   return (
@@ -142,8 +146,8 @@ export default function ReportView() {
                   setDownloadingPdf(true);
                   try {
                     await downloadReportPdf(projectId, project.name);
-                  } catch (e: any) {
-                    setError(e.response?.data?.detail ?? "Failed to download PDF");
+                  } catch (e: unknown) {
+                    setError(getApiErrorMessage(e, "Failed to download PDF"));
                   } finally {
                     setDownloadingPdf(false);
                   }
@@ -178,8 +182,8 @@ export default function ReportView() {
               estimate from your project specs.
             </p>
             <p className="mt-1 text-sm text-slate-500">
-              You can also <strong>Customize</strong> first to enter your actual rates and
-              add items not covered by the engine.
+              You can also <strong>Customize</strong> first to enter your actual rates and add items
+              not covered by the engine.
             </p>
           </div>
         ) : (
@@ -196,7 +200,8 @@ export default function ReportView() {
               )}
               {project?.city && (
                 <p className="text-sm text-slate-600">
-                  Location: {[project.city, project.state, project.pincode].filter(Boolean).join(", ")}
+                  Location:{" "}
+                  {[project.city, project.state, project.pincode].filter(Boolean).join(", ")}
                 </p>
               )}
               <p className="text-sm text-slate-600">
@@ -209,8 +214,9 @@ export default function ReportView() {
                 <div>
                   <p className="text-sm font-semibold text-amber-900">⚠ Report is out of date</p>
                   <p className="text-xs text-amber-800">
-                    Project was edited at {new Date(project!.updated_at).toLocaleString("en-IN")} — last
-                    calculation was at {new Date(report.cost_summary.generated_at).toLocaleString("en-IN")}.
+                    Project was edited at {new Date(project!.updated_at).toLocaleString("en-IN")} —
+                    last calculation was at{" "}
+                    {new Date(report.cost_summary.generated_at).toLocaleString("en-IN")}.
                   </p>
                 </div>
                 <button
@@ -240,41 +246,49 @@ export default function ReportView() {
             )}
 
             <div className="mb-4 flex flex-wrap gap-2 border-b border-slate-200 print:hidden">
-              {(["summary", "boq", "materials", "schedule", "compliance", "compare"] as const).map((t) => {
-                const badge =
-                  t === "compliance" && compliance
-                    ? `${compliance.checked_items}/${compliance.total_items}`
-                    : t === "schedule" && schedule
-                      ? `${schedule.total_months}mo`
-                      : null;
-                return (
-                  <button
-                    key={t}
-                    onClick={() => setTab(t)}
-                    className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium capitalize transition ${
-                      tab === t
-                        ? "border-b-2 border-brand-600 text-brand-700"
-                        : "text-slate-600 hover:text-slate-900"
-                    }`}
-                  >
-                    {t === "boq" ? "BOQ" : t}
-                    {badge && (
-                      <span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">
-                        {badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              {(["summary", "boq", "materials", "schedule", "compliance", "compare"] as const).map(
+                (t) => {
+                  const badge =
+                    t === "compliance" && compliance
+                      ? `${compliance.checked_items}/${compliance.total_items}`
+                      : t === "schedule" && schedule
+                        ? `${schedule.total_months}mo`
+                        : null;
+                  return (
+                    <button
+                      key={t}
+                      onClick={() => setTab(t)}
+                      className={`flex items-center gap-1.5 px-4 py-2 text-sm font-medium capitalize transition ${
+                        tab === t
+                          ? "border-b-2 border-brand-600 text-brand-700"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      {t === "boq" ? "BOQ" : t}
+                      {badge && (
+                        <span className="rounded-full bg-slate-100 px-1.5 text-xs text-slate-600">
+                          {badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                },
+              )}
             </div>
 
             {/* Screen: tabbed. Print: everything visible */}
-            <div className={tab === "summary" ? "" : "hidden print:block print:mb-8 print:break-inside-avoid"}>
+            <div
+              className={
+                tab === "summary" ? "" : "hidden print:block print:mb-8 print:break-inside-avoid"
+              }
+            >
               <SectionHeading className="print:block hidden">Cost Summary</SectionHeading>
               <CostBreakdown report={report} categoryTotals={categoryTotals} />
             </div>
 
-            <div className={tab === "boq" ? "" : "hidden print:block print:mt-8 print:break-before"}>
+            <div
+              className={tab === "boq" ? "" : "hidden print:block print:mt-8 print:break-before"}
+            >
               <SectionHeading className="print:block hidden">Bill of Quantities</SectionHeading>
               <p className="mb-3 text-xs text-slate-500 print:hidden">
                 Need an item not listed here? Click <strong>Customize</strong> (top right) →{" "}
@@ -283,20 +297,32 @@ export default function ReportView() {
               <BOQTable grouped={grouped} />
             </div>
 
-            <div className={tab === "materials" ? "" : "hidden print:block print:mt-8 print:break-inside-avoid"}>
+            <div
+              className={
+                tab === "materials" ? "" : "hidden print:block print:mt-8 print:break-inside-avoid"
+              }
+            >
               <SectionHeading className="print:block hidden">Material Requirements</SectionHeading>
               <MaterialsTable report={report} />
             </div>
 
             {schedule && (
-              <div className={tab === "schedule" ? "" : "hidden print:block print:mt-8 print:break-before"}>
+              <div
+                className={
+                  tab === "schedule" ? "" : "hidden print:block print:mt-8 print:break-before"
+                }
+              >
                 <SectionHeading className="print:block hidden">Schedule</SectionHeading>
                 <ScheduleView schedule={schedule} />
               </div>
             )}
 
             {compliance && (
-              <div className={tab === "compliance" ? "" : "hidden print:block print:mt-8 print:break-before"}>
+              <div
+                className={
+                  tab === "compliance" ? "" : "hidden print:block print:mt-8 print:break-before"
+                }
+              >
                 <SectionHeading className="print:block hidden">Compliance Checklist</SectionHeading>
                 <ComplianceView
                   compliance={compliance}
@@ -313,8 +339,8 @@ export default function ReportView() {
             <div className="mt-8 rounded-md bg-slate-100 px-4 py-3 text-xs text-slate-600">
               <strong>Disclaimer:</strong> This is a preliminary estimate based on thumb-rule
               quantities and reference rates ({report.cost_summary.rate_source}). Final values
-              require site verification, detailed structural design, and quotations from
-              local contractors.
+              require site verification, detailed structural design, and quotations from local
+              contractors.
             </div>
           </>
         )}
@@ -332,27 +358,70 @@ export default function ReportView() {
   );
 }
 
-function SectionHeading({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <h2 className={`mt-6 mb-3 text-lg font-semibold text-slate-900 ${className ?? ""}`}>{children}</h2>;
+function SectionHeading({
+  children,
+  className,
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <h2 className={`mt-6 mb-3 text-lg font-semibold text-slate-900 ${className ?? ""}`}>
+      {children}
+    </h2>
+  );
 }
 
 function SummaryCards({ report, project }: { report: Report; project: Project | null }) {
   const cs = report.cost_summary;
   return (
     <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Card label="Total Cost" value={fmtINR(cs.total_cost)} accent="brand" subtitle={fmtFull(cs.total_cost)} />
-      <Card label="Per sq ft" value={`₹${fmtNum(cs.cost_per_sqft, 0)}`} subtitle={`${project?.total_bua_sqft ?? 0} sqft BUA`} />
-      <Card label="BOQ Items" value={String(report.boq.length)} subtitle={`${report.materials.length} materials`} />
-      <Card label="Rate Source" value={cs.rate_source} subtitle={`Updated ${new Date(cs.generated_at).toLocaleString("en-IN")}`} />
+      <Card
+        label="Total Cost"
+        value={fmtINR(cs.total_cost)}
+        accent="brand"
+        subtitle={fmtFull(cs.total_cost)}
+      />
+      <Card
+        label="Per sq ft"
+        value={`₹${fmtNum(cs.cost_per_sqft, 0)}`}
+        subtitle={`${project?.total_bua_sqft ?? 0} sqft BUA`}
+      />
+      <Card
+        label="BOQ Items"
+        value={String(report.boq.length)}
+        subtitle={`${report.materials.length} materials`}
+      />
+      <Card
+        label="Rate Source"
+        value={cs.rate_source}
+        subtitle={`Updated ${new Date(cs.generated_at).toLocaleString("en-IN")}`}
+      />
     </div>
   );
 }
 
-function Card({ label, value, subtitle, accent }: { label: string; value: string; subtitle?: string; accent?: "brand" }) {
+function Card({
+  label,
+  value,
+  subtitle,
+  accent,
+}: {
+  label: string;
+  value: string;
+  subtitle?: string;
+  accent?: "brand";
+}) {
   return (
-    <div className={`rounded-lg border bg-white p-5 shadow-sm print:break-inside-avoid ${accent === "brand" ? "border-brand-200" : "border-slate-200"}`}>
+    <div
+      className={`rounded-lg border bg-white p-5 shadow-sm print:break-inside-avoid ${accent === "brand" ? "border-brand-200" : "border-slate-200"}`}
+    >
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold ${accent === "brand" ? "text-brand-700" : "text-slate-900"}`}>{value}</p>
+      <p
+        className={`mt-1 text-2xl font-semibold ${accent === "brand" ? "text-brand-700" : "text-slate-900"}`}
+      >
+        {value}
+      </p>
       {subtitle && <p className="mt-1 text-xs text-slate-500">{subtitle}</p>}
     </div>
   );
@@ -401,7 +470,9 @@ function CostBreakdown({
                 }`}
               >
                 <span className="text-sm">{r.label}</span>
-                <span className={`text-sm tabular-nums ${r.kind === "total" ? "text-lg font-bold" : "font-medium"}`}>
+                <span
+                  className={`text-sm tabular-nums ${r.kind === "total" ? "text-lg font-bold" : "font-medium"}`}
+                >
                   {fmtFull(r.amount)}
                 </span>
               </div>
@@ -423,9 +494,24 @@ function CostBreakdown({
             Direct Cost Composition (estimated)
           </h3>
           <div className="space-y-3">
-            <CompositionBar label="Materials" amount={cs.material_cost} total={cs.subtotal} color="bg-amber-500" />
-            <CompositionBar label="Labor" amount={cs.labor_cost} total={cs.subtotal} color="bg-emerald-500" />
-            <CompositionBar label="Equipment & misc" amount={cs.equipment_cost} total={cs.subtotal} color="bg-sky-500" />
+            <CompositionBar
+              label="Materials"
+              amount={cs.material_cost}
+              total={cs.subtotal}
+              color="bg-amber-500"
+            />
+            <CompositionBar
+              label="Labor"
+              amount={cs.labor_cost}
+              total={cs.subtotal}
+              color="bg-emerald-500"
+            />
+            <CompositionBar
+              label="Equipment & misc"
+              amount={cs.equipment_cost}
+              total={cs.subtotal}
+              color="bg-sky-500"
+            />
           </div>
         </div>
 
@@ -440,7 +526,17 @@ function CostBreakdown({
   );
 }
 
-function CompositionBar({ label, amount, total, color }: { label: string; amount: number; total: number; color: string }) {
+function CompositionBar({
+  label,
+  amount,
+  total,
+  color,
+}: {
+  label: string;
+  amount: number;
+  total: number;
+  color: string;
+}) {
   const pct = total > 0 ? (amount / total) * 100 : 0;
   return (
     <div>
@@ -475,7 +571,10 @@ function BOQTable({ grouped }: { grouped: Record<string, BOQItem[]> }) {
           {Object.entries(grouped).map(([cat, items]) => (
             <>
               <tr key={`h-${cat}`} className="bg-slate-100">
-                <td colSpan={6} className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
+                <td
+                  colSpan={6}
+                  className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-600"
+                >
                   {cat}
                 </td>
               </tr>
@@ -499,7 +598,9 @@ function BOQTable({ grouped }: { grouped: Record<string, BOQItem[]> }) {
                   <td className="px-4 py-2 text-right tabular-nums">{fmtNum(it.quantity)}</td>
                   <td className="px-4 py-2 text-slate-500">{it.unit}</td>
                   <td className="px-4 py-2 text-right tabular-nums">{fmtNum(it.rate, 0)}</td>
-                  <td className="px-4 py-2 text-right tabular-nums font-medium">{fmtFull(it.amount)}</td>
+                  <td className="px-4 py-2 text-right tabular-nums font-medium">
+                    {fmtFull(it.amount)}
+                  </td>
                 </tr>
               ))}
             </>
@@ -536,8 +637,8 @@ function MaterialsTable({ report }: { report: Report }) {
         </tbody>
       </table>
       <div className="border-t border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
-        Material quantities are for procurement planning. They are derived from BOQ items and
-        may differ slightly from BOQ amount totals (which include labor & mortar).
+        Material quantities are for procurement planning. They are derived from BOQ items and may
+        differ slightly from BOQ amount totals (which include labor & mortar).
       </div>
     </div>
   );

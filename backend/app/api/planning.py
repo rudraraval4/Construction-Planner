@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.core.compliance import generate_compliance
 from app.core.inputs import build_inputs
-from app.core.schedule import generate_schedule, schedule_summary
+from app.core.schedule import generate_schedule
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import ComplianceItem, Project, ScheduleActivity, User
@@ -27,6 +27,7 @@ def _get_owned(project_id: int, user: User, db: Session) -> Project:
 
 # ===== Schedule =====
 
+
 @router.post("/{project_id}/schedule/generate", response_model=ScheduleOut)
 def generate_schedule_endpoint(
     project_id: int,
@@ -35,7 +36,7 @@ def generate_schedule_endpoint(
 ):
     project = _get_owned(project_id, current_user, db)
     inp = build_inputs(project, project.specs)
-    bua_sqft = (project.total_bua_sqft or 1000.0 * (project.floors or 1))
+    bua_sqft = project.total_bua_sqft or 1000.0 * (project.floors or 1)
 
     activities = generate_schedule(inp, bua_sqft)
 
@@ -101,6 +102,7 @@ def _build_schedule_out(project_id: int, db: Session) -> ScheduleOut:
 
 
 # ===== Compliance =====
+
 
 @router.post("/{project_id}/compliance/generate", response_model=ComplianceOut)
 def generate_compliance_endpoint(

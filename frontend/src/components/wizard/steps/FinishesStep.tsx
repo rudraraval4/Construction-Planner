@@ -22,8 +22,8 @@ export default function FinishesStep({ data, onChange }: Props) {
   return (
     <div className="space-y-5">
       <Field label="Overall Quality Tier" hint="Drives rates for flooring, fittings, fixtures">
-        <RadioGroup
-          value={data.quality_tier as any}
+        <RadioGroup<string>
+          value={data.quality_tier}
           onChange={(v) => onChange({ quality_tier: v })}
           options={[
             { value: "basic", label: "Basic", description: "₹1,500–2,000 / sqft" },

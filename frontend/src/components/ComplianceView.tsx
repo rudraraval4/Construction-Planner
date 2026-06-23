@@ -59,10 +59,7 @@ export default function ComplianceView({
           <p className="text-3xl font-bold tabular-nums text-brand-600">{pct}%</p>
         </div>
         <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-slate-100">
-          <div
-            className="h-full bg-brand-600 transition-all"
-            style={{ width: `${pct}%` }}
-          />
+          <div className="h-full bg-brand-600 transition-all" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
@@ -70,7 +67,10 @@ export default function ComplianceView({
         const group = grouped[phase];
         if (!group?.length) return null;
         return (
-          <section key={phase} className="rounded-lg border border-slate-200 bg-white print:break-inside-avoid">
+          <section
+            key={phase}
+            className="rounded-lg border border-slate-200 bg-white print:break-inside-avoid"
+          >
             <header className="border-b border-slate-100 px-5 py-3">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-700">
                 {phase}{" "}

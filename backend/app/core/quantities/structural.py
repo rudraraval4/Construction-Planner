@@ -6,7 +6,7 @@ from app.core.inputs import EngineInputs
 
 def excavation_cum(inp: EngineInputs) -> float:
     """Footing excavation + plinth beam trench."""
-    foot_l = C.DEFAULT_FOOTING_L_M + 0.3   # working space
+    foot_l = C.DEFAULT_FOOTING_L_M + 0.3  # working space
     foot_b = C.DEFAULT_FOOTING_B_M + 0.3
     foot_d = C.DEFAULT_FOOTING_D_M
     footing_excav = foot_l * foot_b * foot_d * inp.n_columns
@@ -17,10 +17,7 @@ def excavation_cum(inp: EngineInputs) -> float:
 def pcc_cum(inp: EngineInputs) -> float:
     """M10 PCC under footings + plinth beams (100 mm thick)."""
     under_footings = (
-        (C.DEFAULT_FOOTING_L_M + 0.15)
-        * (C.DEFAULT_FOOTING_B_M + 0.15)
-        * 0.1
-        * inp.n_columns
+        (C.DEFAULT_FOOTING_L_M + 0.15) * (C.DEFAULT_FOOTING_B_M + 0.15) * 0.1 * inp.n_columns
     )
     under_plinth = inp.perimeter_m * 0.30 * 0.1
     return round(under_footings + under_plinth, 2)

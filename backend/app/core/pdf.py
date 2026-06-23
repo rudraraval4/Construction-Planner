@@ -45,33 +45,69 @@ def _styles() -> dict[str, ParagraphStyle]:
     base = getSampleStyleSheet()
     return {
         "title": ParagraphStyle(
-            "t", parent=base["Title"], fontSize=22, leading=26, textColor=DARK,
-            spaceAfter=4, alignment=TA_LEFT,
+            "t",
+            parent=base["Title"],
+            fontSize=22,
+            leading=26,
+            textColor=DARK,
+            spaceAfter=4,
+            alignment=TA_LEFT,
         ),
         "subtitle": ParagraphStyle(
-            "st", parent=base["Normal"], fontSize=11, leading=14, textColor=MUTED,
+            "st",
+            parent=base["Normal"],
+            fontSize=11,
+            leading=14,
+            textColor=MUTED,
             spaceAfter=12,
         ),
         "h2": ParagraphStyle(
-            "h2", parent=base["Heading2"], fontSize=13, leading=16, textColor=BRAND,
-            spaceBefore=16, spaceAfter=8,
+            "h2",
+            parent=base["Heading2"],
+            fontSize=13,
+            leading=16,
+            textColor=BRAND,
+            spaceBefore=16,
+            spaceAfter=8,
         ),
         "body": ParagraphStyle(
-            "b", parent=base["Normal"], fontSize=9, leading=12, textColor=DARK,
+            "b",
+            parent=base["Normal"],
+            fontSize=9,
+            leading=12,
+            textColor=DARK,
         ),
         "small": ParagraphStyle(
-            "s", parent=base["Normal"], fontSize=8, leading=10, textColor=MUTED,
+            "s",
+            parent=base["Normal"],
+            fontSize=8,
+            leading=10,
+            textColor=MUTED,
         ),
         "cell": ParagraphStyle(
-            "c", parent=base["Normal"], fontSize=8, leading=10, textColor=DARK,
+            "c",
+            parent=base["Normal"],
+            fontSize=8,
+            leading=10,
+            textColor=DARK,
         ),
         "cellRight": ParagraphStyle(
-            "cr", parent=base["Normal"], fontSize=8, leading=10, textColor=DARK,
+            "cr",
+            parent=base["Normal"],
+            fontSize=8,
+            leading=10,
+            textColor=DARK,
             alignment=TA_RIGHT,
         ),
         "disclaimer": ParagraphStyle(
-            "d", parent=base["Normal"], fontSize=8, leading=11, textColor=colors.HexColor("#92400e"),
-            backColor=colors.HexColor("#fef3c7"), borderPadding=6, alignment=TA_CENTER,
+            "d",
+            parent=base["Normal"],
+            fontSize=8,
+            leading=11,
+            textColor=colors.HexColor("#92400e"),
+            backColor=colors.HexColor("#fef3c7"),
+            borderPadding=6,
+            alignment=TA_CENTER,
         ),
     }
 
@@ -85,7 +121,7 @@ def _inr(n: float | None) -> str:
         return digits
     last3 = digits[-3:]
     rest = digits[:-3]
-    groups = []
+    groups: list[str] = []
     while len(rest) > 2:
         groups.insert(0, rest[-2:])
         rest = rest[:-2]
@@ -134,11 +170,13 @@ def generate_report_pdf(
     # ---------------- Header ----------------
     story.append(Paragraph(project.name, S["title"]))
     sub = " · ".join(
-        x for x in [
+        x
+        for x in [
             project.client_name,
             f"{project.city}, {project.state}" if project.city else None,
             project.project_type.title() if project.project_type else None,
-        ] if x
+        ]
+        if x
     )
     story.append(Paragraph(sub or "Pre-construction estimate", S["subtitle"]))
 
@@ -148,20 +186,30 @@ def generate_report_pdf(
         ["Built-up area", f"{project.total_bua_sqft or '—'} sqft ({project.floors or 1} floors)"],
         ["Structure", (specs.structure_type if specs else "—") or "—"],
         ["Quality tier", (specs.quality_tier if specs else "—") or "—"],
-        ["Concrete / Steel", f"{(specs.concrete_grade if specs else '—')} / {(specs.steel_grade if specs else '—')}"],
-        ["Walls", f"{(specs.wall_material if specs else '—')} ({(specs.wall_thickness_external_mm if specs else '—')}/{(specs.wall_thickness_internal_mm if specs else '—')} mm)"],
+        [
+            "Concrete / Steel",
+            f"{(specs.concrete_grade if specs else '—')} / {(specs.steel_grade if specs else '—')}",
+        ],
+        [
+            "Walls",
+            f"{(specs.wall_material if specs else '—')} ({(specs.wall_thickness_external_mm if specs else '—')}/{(specs.wall_thickness_internal_mm if specs else '—')} mm)",
+        ],
         ["Prepared by", f"{user.name or '—'} ({user.email})"],
         ["Generated", datetime.now().strftime("%d %b %Y, %I:%M %p")],
     ]
     t = Table(info_rows, colWidths=[45 * mm, 130 * mm])
-    t.setStyle(TableStyle([
-        ("FONT", (0, 0), (-1, -1), "Helvetica", 9),
-        ("TEXTCOLOR", (0, 0), (0, -1), MUTED),
-        ("TEXTCOLOR", (1, 0), (1, -1), DARK),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ("TOPPADDING", (0, 0), (-1, -1), 4),
-        ("LINEBELOW", (0, 0), (-1, -2), 0.25, BORDER),
-    ]))
+    t.setStyle(
+        TableStyle(
+            [
+                ("FONT", (0, 0), (-1, -1), "Helvetica", 9),
+                ("TEXTCOLOR", (0, 0), (0, -1), MUTED),
+                ("TEXTCOLOR", (1, 0), (1, -1), DARK),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ("TOPPADDING", (0, 0), (-1, -1), 4),
+                ("LINEBELOW", (0, 0), (-1, -2), 0.25, BORDER),
+            ]
+        )
+    )
     story.append(t)
 
     # ---------------- Cost summary ----------------
@@ -176,17 +224,21 @@ def generate_report_pdf(
         ["Rate source", cost.rate_source or "—"],
     ]
     t = Table(cost_rows, colWidths=[100 * mm, 75 * mm])
-    t.setStyle(TableStyle([
-        ("FONT", (0, 0), (-1, -1), "Helvetica", 10),
-        ("ALIGN", (1, 0), (1, -1), "RIGHT"),
-        ("TEXTCOLOR", (0, 0), (-1, -1), DARK),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-        ("TOPPADDING", (0, 0), (-1, -1), 5),
-        ("LINEBELOW", (0, 0), (-1, -2), 0.25, BORDER),
-        ("BACKGROUND", (0, 4), (-1, 4), LIGHT),
-        ("FONT", (0, 4), (-1, 4), "Helvetica-Bold", 11),
-        ("TEXTCOLOR", (0, 4), (-1, 4), BRAND),
-    ]))
+    t.setStyle(
+        TableStyle(
+            [
+                ("FONT", (0, 0), (-1, -1), "Helvetica", 10),
+                ("ALIGN", (1, 0), (1, -1), "RIGHT"),
+                ("TEXTCOLOR", (0, 0), (-1, -1), DARK),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                ("TOPPADDING", (0, 0), (-1, -1), 5),
+                ("LINEBELOW", (0, 0), (-1, -2), 0.25, BORDER),
+                ("BACKGROUND", (0, 4), (-1, 4), LIGHT),
+                ("FONT", (0, 4), (-1, 4), "Helvetica-Bold", 11),
+                ("TEXTCOLOR", (0, 4), (-1, 4), BRAND),
+            ]
+        )
+    )
     story.append(t)
 
     # ---------------- BOQ ----------------
@@ -196,31 +248,41 @@ def generate_report_pdf(
     boq_data = [["#", "Category", "Description", "Unit", "Qty", "Rate", "Amount"]]
     for i, b in enumerate(boq, 1):
         desc = b.description + (" (custom)" if b.is_custom else "")
-        boq_data.append([
-            str(i),
-            Paragraph(b.category, S["cell"]),
-            Paragraph(desc, S["cell"]),
-            b.unit,
-            f"{b.quantity:,.2f}",
-            f"{_inr(b.rate)}",
-            f"{_inr(b.amount)}",
-        ])
-    t = Table(boq_data, colWidths=[8 * mm, 26 * mm, 65 * mm, 14 * mm, 18 * mm, 20 * mm, 24 * mm], repeatRows=1)
-    t.setStyle(TableStyle([
-        ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8),
-        ("BACKGROUND", (0, 0), (-1, 0), BRAND),
-        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-        ("ALIGN", (4, 0), (-1, -1), "RIGHT"),
-        ("ALIGN", (0, 0), (0, -1), "CENTER"),
-        ("FONT", (0, 1), (-1, -1), "Helvetica", 8),
-        ("VALIGN", (0, 0), (-1, -1), "TOP"),
-        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
-        ("GRID", (0, 0), (-1, -1), 0.25, BORDER),
-        ("LEFTPADDING", (0, 0), (-1, -1), 3),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 3),
-        ("TOPPADDING", (0, 0), (-1, -1), 3),
-        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-    ]))
+        boq_data.append(
+            [
+                str(i),
+                Paragraph(b.category, S["cell"]),
+                Paragraph(desc, S["cell"]),
+                b.unit,
+                f"{b.quantity:,.2f}",
+                f"{_inr(b.rate)}",
+                f"{_inr(b.amount)}",
+            ]
+        )
+    t = Table(
+        boq_data,
+        colWidths=[8 * mm, 26 * mm, 65 * mm, 14 * mm, 18 * mm, 20 * mm, 24 * mm],
+        repeatRows=1,
+    )
+    t.setStyle(
+        TableStyle(
+            [
+                ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8),
+                ("BACKGROUND", (0, 0), (-1, 0), BRAND),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("ALIGN", (4, 0), (-1, -1), "RIGHT"),
+                ("ALIGN", (0, 0), (0, -1), "CENTER"),
+                ("FONT", (0, 1), (-1, -1), "Helvetica", 8),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                ("GRID", (0, 0), (-1, -1), 0.25, BORDER),
+                ("LEFTPADDING", (0, 0), (-1, -1), 3),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ]
+        )
+    )
     story.append(t)
 
     # ---------------- Materials ----------------
@@ -229,100 +291,129 @@ def generate_report_pdf(
         story.append(Paragraph("Material Requirements", S["h2"]))
         m_data = [["Material", "Unit", "Quantity", "Rate", "Amount"]]
         for m in materials:
-            m_data.append([
-                Paragraph(m.material, S["cell"]),
-                m.unit,
-                f"{m.quantity:,.2f}",
-                f"Rs. {_inr(m.rate)}",
-                f"Rs. {_inr(m.amount)}",
-            ])
+            m_data.append(
+                [
+                    Paragraph(m.material, S["cell"]),
+                    m.unit,
+                    f"{m.quantity:,.2f}",
+                    f"Rs. {_inr(m.rate)}",
+                    f"Rs. {_inr(m.amount)}",
+                ]
+            )
         t = Table(m_data, colWidths=[70 * mm, 18 * mm, 28 * mm, 28 * mm, 31 * mm], repeatRows=1)
-        t.setStyle(TableStyle([
-            ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 9),
-            ("BACKGROUND", (0, 0), (-1, 0), BRAND),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("ALIGN", (2, 0), (-1, -1), "RIGHT"),
-            ("FONT", (0, 1), (-1, -1), "Helvetica", 9),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
-            ("GRID", (0, 0), (-1, -1), 0.25, BORDER),
-            ("TOPPADDING", (0, 0), (-1, -1), 4),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
-        ]))
+        t.setStyle(
+            TableStyle(
+                [
+                    ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 9),
+                    ("BACKGROUND", (0, 0), (-1, 0), BRAND),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("ALIGN", (2, 0), (-1, -1), "RIGHT"),
+                    ("FONT", (0, 1), (-1, -1), "Helvetica", 9),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                    ("GRID", (0, 0), (-1, -1), 0.25, BORDER),
+                    ("TOPPADDING", (0, 0), (-1, -1), 4),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 4),
+                ]
+            )
+        )
         story.append(t)
 
     # ---------------- Schedule ----------------
     if schedule:
         story.append(PageBreak())
         total_days = max((a.end_day for a in schedule), default=0)
-        story.append(Paragraph(
-            f"Construction Schedule — {total_days} days (~{round(total_days/30, 1)} months)",
-            S["h2"],
-        ))
+        story.append(
+            Paragraph(
+                f"Construction Schedule — {total_days} days (~{round(total_days/30, 1)} months)",
+                S["h2"],
+            )
+        )
         s_data = [["#", "Activity", "Phase", "Start (D)", "End (D)", "Days"]]
         for a in schedule:
-            s_data.append([
-                str(a.sequence + 1),
-                Paragraph(a.name, S["cell"]),
-                a.phase,
-                f"D{a.start_day}",
-                f"D{a.end_day}",
-                str(a.duration_days),
-            ])
-        t = Table(s_data, colWidths=[8 * mm, 75 * mm, 35 * mm, 18 * mm, 18 * mm, 16 * mm], repeatRows=1)
-        t.setStyle(TableStyle([
-            ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8),
-            ("BACKGROUND", (0, 0), (-1, 0), BRAND),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("ALIGN", (3, 0), (-1, -1), "RIGHT"),
-            ("ALIGN", (0, 0), (0, -1), "CENTER"),
-            ("FONT", (0, 1), (-1, -1), "Helvetica", 8),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
-            ("GRID", (0, 0), (-1, -1), 0.25, BORDER),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ]))
+            s_data.append(
+                [
+                    str(a.sequence + 1),
+                    Paragraph(a.name, S["cell"]),
+                    a.phase,
+                    f"D{a.start_day}",
+                    f"D{a.end_day}",
+                    str(a.duration_days),
+                ]
+            )
+        t = Table(
+            s_data, colWidths=[8 * mm, 75 * mm, 35 * mm, 18 * mm, 18 * mm, 16 * mm], repeatRows=1
+        )
+        t.setStyle(
+            TableStyle(
+                [
+                    ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8),
+                    ("BACKGROUND", (0, 0), (-1, 0), BRAND),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("ALIGN", (3, 0), (-1, -1), "RIGHT"),
+                    ("ALIGN", (0, 0), (0, -1), "CENTER"),
+                    ("FONT", (0, 1), (-1, -1), "Helvetica", 8),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                    ("GRID", (0, 0), (-1, -1), 0.25, BORDER),
+                    ("TOPPADDING", (0, 0), (-1, -1), 3),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ]
+            )
+        )
         story.append(t)
 
     # ---------------- Compliance ----------------
     if compliance:
         story.append(PageBreak())
         done = sum(1 for c in compliance if c.checked)
-        story.append(Paragraph(
-            f"Compliance Checklist — {done} / {len(compliance)} completed",
-            S["h2"],
-        ))
+        story.append(
+            Paragraph(
+                f"Compliance Checklist — {done} / {len(compliance)} completed",
+                S["h2"],
+            )
+        )
         c_data = [["", "Approval / Permission", "Authority", "Phase", "Priority"]]
         for c in compliance:
-            c_data.append([
-                "[X]" if c.checked else "[ ]",
-                Paragraph(f"<b>{c.title}</b><br/><font color='#64748b' size='7'>{c.description or ''}</font>", S["cell"]),
-                Paragraph(c.authority or "—", S["cell"]),
-                c.phase or "—",
-                (c.priority or "—").title(),
-            ])
+            c_data.append(
+                [
+                    "[X]" if c.checked else "[ ]",
+                    Paragraph(
+                        f"<b>{c.title}</b><br/><font color='#64748b' size='7'>{c.description or ''}</font>",
+                        S["cell"],
+                    ),
+                    Paragraph(c.authority or "—", S["cell"]),
+                    c.phase or "—",
+                    (c.priority or "—").title(),
+                ]
+            )
         t = Table(c_data, colWidths=[10 * mm, 75 * mm, 40 * mm, 25 * mm, 20 * mm], repeatRows=1)
-        t.setStyle(TableStyle([
-            ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8),
-            ("BACKGROUND", (0, 0), (-1, 0), BRAND),
-            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-            ("ALIGN", (0, 0), (0, -1), "CENTER"),
-            ("FONT", (0, 1), (-1, -1), "Helvetica", 8),
-            ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
-            ("GRID", (0, 0), (-1, -1), 0.25, BORDER),
-            ("TOPPADDING", (0, 0), (-1, -1), 3),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
-        ]))
+        t.setStyle(
+            TableStyle(
+                [
+                    ("FONT", (0, 0), (-1, 0), "Helvetica-Bold", 8),
+                    ("BACKGROUND", (0, 0), (-1, 0), BRAND),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("ALIGN", (0, 0), (0, -1), "CENTER"),
+                    ("FONT", (0, 1), (-1, -1), "Helvetica", 8),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, LIGHT]),
+                    ("GRID", (0, 0), (-1, -1), 0.25, BORDER),
+                    ("TOPPADDING", (0, 0), (-1, -1), 3),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ]
+            )
+        )
         story.append(t)
 
     # ---------------- Disclaimer ----------------
     story.append(Spacer(1, 12))
-    story.append(Paragraph(
-        "PRELIMINARY ESTIMATE — Site verification required. "
-        "Quantities and rates are computed from standard IS-code thumb rules and city-level rate seeds. "
-        "Actual values may vary based on site conditions, market fluctuations, and detailed engineering drawings.",
-        S["disclaimer"],
-    ))
+    story.append(
+        Paragraph(
+            "PRELIMINARY ESTIMATE — Site verification required. "
+            "Quantities and rates are computed from standard IS-code thumb rules and city-level rate seeds. "
+            "Actual values may vary based on site conditions, market fluctuations, and detailed engineering drawings.",
+            S["disclaimer"],
+        )
+    )
 
     project_name = project.name
     doc.build(

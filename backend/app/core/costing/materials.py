@@ -46,10 +46,9 @@ def aggregate_materials(
     plaster_int_dry = plaster_mortar["internal"] * C.MORTAR_DRY_VOLUME_FACTOR
     plaster_ext_dry = plaster_mortar["external"] * C.MORTAR_DRY_VOLUME_FACTOR
     plaster_ceil_dry = plaster_mortar["ceiling"] * C.MORTAR_DRY_VOLUME_FACTOR
-    cement_plaster = (
-        (plaster_int_dry + plaster_ext_dry) * C.MORTAR_MIX["1:4"]["cement_bags"]
-        + plaster_ceil_dry * C.MORTAR_MIX["1:3"]["cement_bags"]
-    )
+    cement_plaster = (plaster_int_dry + plaster_ext_dry) * C.MORTAR_MIX["1:4"][
+        "cement_bags"
+    ] + plaster_ceil_dry * C.MORTAR_MIX["1:3"]["cement_bags"]
     total_cement_bags = cement_concrete + cement_brick_mortar + cement_plaster
 
     # Steel
@@ -61,10 +60,9 @@ def aggregate_materials(
     # Sand
     sand_concrete = rcc_total * mix["sand_cum"] + pcc_cum * pcc_mix["sand_cum"]
     sand_brick_mortar = brick_mortar_cum * C.MORTAR_MIX["1:6"]["sand_cum"]
-    sand_plaster = (
-        (plaster_int_dry + plaster_ext_dry) * C.MORTAR_MIX["1:4"]["sand_cum"]
-        + plaster_ceil_dry * C.MORTAR_MIX["1:3"]["sand_cum"]
-    )
+    sand_plaster = (plaster_int_dry + plaster_ext_dry) * C.MORTAR_MIX["1:4"][
+        "sand_cum"
+    ] + plaster_ceil_dry * C.MORTAR_MIX["1:3"]["sand_cum"]
     total_sand_cum = sand_concrete + sand_brick_mortar + sand_plaster
 
     # Aggregate
@@ -85,9 +83,7 @@ def aggregate_materials(
         bricks_nos = brick_breakdown["total"] * C.BRICKS_PER_CUM
 
     # Water (rough: 200 L per cum of concrete + brickwork + plaster)
-    water_kl = (
-        rcc_total + brick_breakdown["total"] + sum(plaster_mortar.values())
-    ) * 0.2
+    water_kl = (rcc_total + brick_breakdown["total"] + sum(plaster_mortar.values())) * 0.2
 
     return {
         "cement_bags": round(total_cement_bags, 1),

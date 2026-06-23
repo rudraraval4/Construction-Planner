@@ -53,7 +53,9 @@ export interface ProjectSpecs {
   custom_mortar_fraction: number | null;
 }
 
-export type ProjectCreate = Partial<Omit<Project, "id" | "status" | "created_at" | "updated_at" | "specs">> & {
+export type ProjectCreate = Partial<
+  Omit<Project, "id" | "status" | "created_at" | "updated_at" | "specs">
+> & {
   name: string;
   specs?: Partial<ProjectSpecs>;
 };

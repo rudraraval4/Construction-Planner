@@ -35,8 +35,18 @@ export default function ReviewStep({ basics, structure, finishes, mep }: Props) 
           <Row label="Project Name" value={basics.name} />
           <Row label="Client" value={fmt(basics.client_name)} />
           <Row label="Project Type" value={fmt(basics.project_type)} />
-          <Row label="Location" value={[basics.city, basics.state, basics.pincode].filter(Boolean).join(", ") || "—"} />
-          <Row label="Plot" value={basics.plot_length_ft && basics.plot_width_ft ? `${basics.plot_length_ft} × ${basics.plot_width_ft} ft (${basics.plot_area_sqft} sqft)` : "—"} />
+          <Row
+            label="Location"
+            value={[basics.city, basics.state, basics.pincode].filter(Boolean).join(", ") || "—"}
+          />
+          <Row
+            label="Plot"
+            value={
+              basics.plot_length_ft && basics.plot_width_ft
+                ? `${basics.plot_length_ft} × ${basics.plot_width_ft} ft (${basics.plot_area_sqft} sqft)`
+                : "—"
+            }
+          />
           <Row label="Floors" value={fmt(basics.floors)} />
           <Row label="Total BUA" value={fmt(basics.total_bua_sqft, "sqft")} />
         </div>
@@ -51,7 +61,10 @@ export default function ReviewStep({ basics, structure, finishes, mep }: Props) 
           <Row label="Concrete" value={fmt(structure.concrete_grade)} />
           <Row label="Steel" value={fmt(structure.steel_grade)} />
           <Row label="Wall" value={fmt(structure.wall_material)} />
-          <Row label="Ext / Int wall" value={`${fmt(structure.wall_thickness_external_mm, "mm")} / ${fmt(structure.wall_thickness_internal_mm, "mm")}`} />
+          <Row
+            label="Ext / Int wall"
+            value={`${fmt(structure.wall_thickness_external_mm, "mm")} / ${fmt(structure.wall_thickness_internal_mm, "mm")}`}
+          />
           <Row label="Slab" value={fmt(structure.slab_thickness_mm, "mm")} />
           <Row label="Floor height" value={fmt(structure.floor_height_mm, "mm")} />
         </div>
@@ -78,8 +91,8 @@ export default function ReviewStep({ basics, structure, finishes, mep }: Props) 
       </section>
 
       <div className="rounded-md bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-        Click <strong>Save & Finish</strong> to store all details. Next sprint will add BOQ
-        & cost calculation from this data.
+        Click <strong>Save & Finish</strong> to store all details. Next sprint will add BOQ & cost
+        calculation from this data.
       </div>
     </div>
   );

@@ -17,6 +17,7 @@ class ProjectStats(BaseModel):
     total_cost: float
     avg_cost_per_sqft: float
 
+
 router = APIRouter()
 
 
@@ -45,9 +46,7 @@ def get_stats(
         .scalar()
     ) or 0.0
 
-    calculated_bua = sum(
-        (p.total_bua_sqft or 0.0) for p in rows if p.status == "calculated"
-    )
+    calculated_bua = sum((p.total_bua_sqft or 0.0) for p in rows if p.status == "calculated")
     avg_cost_psf = (cost_total / calculated_bua) if calculated_bua > 0 else 0.0
 
     return ProjectStats(

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { previewScenario, type ScenarioOverrides, type ScenarioResult } from "@/api/reports";
 import type { Report } from "@/api/reports";
-import type { Project } from "@/types";
+import type { Project, ProjectSpecs } from "@/types";
+import { getApiErrorMessage } from "@/lib/errors";
 
 const TIERS = ["basic", "standard", "premium", "luxury"] as const;
 type Tier = (typeof TIERS)[number];
@@ -91,8 +92,8 @@ export default function ScenarioCompare({ projectId, project, baseReport }: Prop
     setError(null);
     try {
       setAlt(await previewScenario(projectId, o));
-    } catch (e: any) {
-      setError(e.response?.data?.detail ?? "Failed to run scenario");
+    } catch (e: unknown) {
+      setError(getApiErrorMessage(e, "Failed to run scenario"));
     } finally {
       setLoading(false);
     }
@@ -156,7 +157,7 @@ export default function ScenarioCompare({ projectId, project, baseReport }: Prop
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {OVERRIDES.map((o) => {
-            const baseVal = (project.specs as any)?.[o.key] ?? "";
+            const baseVal = project.specs?.[o.key as keyof ProjectSpecs] ?? "";
             const altVal = (overrides[o.key] as string | undefined) ?? "";
             return (
               <div key={o.key as string}>
@@ -182,9 +183,7 @@ export default function ScenarioCompare({ projectId, project, baseReport }: Prop
         </div>
       </div>
 
-      {error && (
-        <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
-      )}
+      {error && <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>}
 
       {/* Side-by-side totals */}
       {alt && (
@@ -198,21 +197,34 @@ export default function ScenarioCompare({ projectId, project, baseReport }: Prop
           />
           <ScenarioCard
             title="Alternative"
-            subtitle={Object.entries(overrides).map(([k, v]) => `${k.split("_")[0]}: ${v}`).join(" · ") || "no change"}
+            subtitle={
+              Object.entries(overrides)
+                .map(([k, v]) => `${k.split("_")[0]}: ${v}`)
+                .join(" · ") || "no change"
+            }
             cost={altTotal}
             psf={alt.cost_summary.cost_per_sqft}
             highlight
           />
-          <div className={`rounded-lg border p-5 ${delta > 0 ? "border-red-200 bg-red-50/60" : delta < 0 ? "border-emerald-200 bg-emerald-50/60" : "border-slate-200 bg-white"}`}>
+          <div
+            className={`rounded-lg border p-5 ${delta > 0 ? "border-red-200 bg-red-50/60" : delta < 0 ? "border-emerald-200 bg-emerald-50/60" : "border-slate-200 bg-white"}`}
+          >
             <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Difference</p>
-            <p className={`mt-1 text-2xl font-semibold ${delta > 0 ? "text-red-700" : delta < 0 ? "text-emerald-700" : "text-slate-900"}`}>
-              {delta >= 0 ? "+" : ""}{fmtINR(Math.abs(delta) * (delta < 0 ? -1 : 1))}
+            <p
+              className={`mt-1 text-2xl font-semibold ${delta > 0 ? "text-red-700" : delta < 0 ? "text-emerald-700" : "text-slate-900"}`}
+            >
+              {delta >= 0 ? "+" : ""}
+              {fmtINR(Math.abs(delta) * (delta < 0 ? -1 : 1))}
             </p>
             <p className="mt-0.5 text-xs text-slate-600">
-              {deltaPct >= 0 ? "+" : ""}{deltaPct.toFixed(1)}% vs base
+              {deltaPct >= 0 ? "+" : ""}
+              {deltaPct.toFixed(1)}% vs base
             </p>
             <p className="mt-3 text-xs text-slate-500">
-              Per sqft: <strong>{fmtFull((alt.cost_summary.cost_per_sqft) - (baseReport.cost_summary.cost_per_sqft))}</strong>
+              Per sqft:{" "}
+              <strong>
+                {fmtFull(alt.cost_summary.cost_per_sqft - baseReport.cost_summary.cost_per_sqft)}
+              </strong>
             </p>
           </div>
         </div>
@@ -221,9 +233,7 @@ export default function ScenarioCompare({ projectId, project, baseReport }: Prop
       {/* Category diff table */}
       {alt && categoryDiffs.length > 0 && (
         <div className="rounded-lg border border-slate-200 bg-white p-5">
-          <h3 className="mb-3 text-base font-semibold text-slate-900">
-            Where the cost moves
-          </h3>
+          <h3 className="mb-3 text-base font-semibold text-slate-900">Where the cost moves</h3>
           <div className="overflow-hidden rounded-md border border-slate-200">
             <table className="w-full text-sm">
               <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
@@ -241,9 +251,15 @@ export default function ScenarioCompare({ projectId, project, baseReport }: Prop
                   return (
                     <tr key={r.category} className="border-t border-slate-100">
                       <td className="px-3 py-2 text-slate-900">{r.category}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-slate-600">{fmtFull(r.base)}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-slate-900">{fmtFull(r.alt)}</td>
-                      <td className={`px-3 py-2 text-right tabular-nums font-medium ${same ? "text-slate-400" : up ? "text-red-700" : "text-emerald-700"}`}>
+                      <td className="px-3 py-2 text-right tabular-nums text-slate-600">
+                        {fmtFull(r.base)}
+                      </td>
+                      <td className="px-3 py-2 text-right tabular-nums text-slate-900">
+                        {fmtFull(r.alt)}
+                      </td>
+                      <td
+                        className={`px-3 py-2 text-right tabular-nums font-medium ${same ? "text-slate-400" : up ? "text-red-700" : "text-emerald-700"}`}
+                      >
                         {same ? "—" : `${up ? "+" : ""}${fmtFull(r.delta)}`}
                       </td>
                     </tr>
@@ -253,7 +269,8 @@ export default function ScenarioCompare({ projectId, project, baseReport }: Prop
             </table>
           </div>
           <p className="mt-3 text-xs text-slate-500">
-            Excludes custom items (they're the same on both sides). Sorted by largest absolute change.
+            Excludes custom items (they're the same on both sides). Sorted by largest absolute
+            change.
           </p>
         </div>
       )}
@@ -289,7 +306,9 @@ function ScenarioCard({
       <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{title}</p>
       <p className="mt-1 text-2xl font-semibold text-slate-900">{fmtINR(cost)}</p>
       <p className="mt-0.5 text-xs text-slate-600">{fmtFull(psf)} / sqft</p>
-      <p className="mt-3 truncate text-xs text-slate-500" title={subtitle}>{subtitle}</p>
+      <p className="mt-3 truncate text-xs text-slate-500" title={subtitle}>
+        {subtitle}
+      </p>
     </div>
   );
 }

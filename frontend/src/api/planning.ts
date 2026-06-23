@@ -64,9 +64,8 @@ export async function toggleCompliance(
   itemId: number,
   checked: boolean,
 ): Promise<ComplianceItem> {
-  const { data } = await api.patch<ComplianceItem>(
-    `/projects/${projectId}/compliance/${itemId}`,
-    { checked },
-  );
+  const { data } = await api.patch<ComplianceItem>(`/projects/${projectId}/compliance/${itemId}`, {
+    checked,
+  });
   return data;
 }

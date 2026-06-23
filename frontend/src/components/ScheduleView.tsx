@@ -35,8 +35,16 @@ export default function ScheduleView({ schedule }: { schedule: Schedule }) {
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-3 print:break-inside-avoid">
-        <Card label="Total Duration" value={`${schedule.total_days} days`} sub={`~${schedule.total_months} months`} />
-        <Card label="Activities" value={String(schedule.activity_count)} sub={`across ${schedule.phases.length} phases`} />
+        <Card
+          label="Total Duration"
+          value={`${schedule.total_days} days`}
+          sub={`~${schedule.total_months} months`}
+        />
+        <Card
+          label="Activities"
+          value={String(schedule.activity_count)}
+          sub={`across ${schedule.phases.length} phases`}
+        />
         <Card label="Earliest Start" value={dayDate(0)} sub={`Finish: ${dayDate(total)}`} />
       </div>
 
@@ -44,7 +52,10 @@ export default function ScheduleView({ schedule }: { schedule: Schedule }) {
         <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
           {schedule.phases.map((p) => (
             <span key={p} className="flex items-center gap-1.5">
-              <span className="h-3 w-3 rounded-sm" style={{ background: PHASE_COLORS[p] ?? "#64748b" }} />
+              <span
+                className="h-3 w-3 rounded-sm"
+                style={{ background: PHASE_COLORS[p] ?? "#64748b" }}
+              />
               <span className="text-slate-700">{p}</span>
             </span>
           ))}
@@ -64,7 +75,11 @@ export default function ScheduleView({ schedule }: { schedule: Schedule }) {
                       className="absolute top-0 h-full"
                       style={{
                         left: `${(d / total) * 100}%`,
-                        transform: isLast ? "translateX(-100%)" : isFirst ? "none" : "translateX(-50%)",
+                        transform: isLast
+                          ? "translateX(-100%)"
+                          : isFirst
+                            ? "none"
+                            : "translateX(-50%)",
                       }}
                     >
                       <span className="block h-2 w-px bg-slate-300" />

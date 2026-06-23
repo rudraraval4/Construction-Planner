@@ -34,8 +34,10 @@ class ProjectSpecsOut(ProjectSpecsIn):
     model_config = ConfigDict(from_attributes=True)
 
 
-class ProjectBase(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
+# Optional fields shared by create/update/out. `name` is added per-model so its
+# required-ness differs (required on create/out, optional on update) without an
+# inheritance override.
+class ProjectFields(BaseModel):
     client_name: str | None = None
     city: str | None = None
     state: str | None = None
@@ -49,11 +51,15 @@ class ProjectBase(BaseModel):
     total_bua_sqft: float | None = Field(None, gt=0, le=10_000_000)
 
 
+class ProjectBase(ProjectFields):
+    name: str = Field(min_length=1, max_length=200)
+
+
 class ProjectCreate(ProjectBase):
     specs: ProjectSpecsIn | None = None
 
 
-class ProjectUpdate(ProjectBase):
+class ProjectUpdate(ProjectFields):
     name: str | None = Field(None, min_length=1, max_length=200)
     specs: ProjectSpecsIn | None = None
 

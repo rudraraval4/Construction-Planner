@@ -22,8 +22,8 @@ def get_current_user(
     try:
         payload = decode_token(token)
         user_id = int(payload.get("sub", 0))
-    except (JWTError, ValueError):
-        raise credentials_exc
+    except (JWTError, ValueError) as err:
+        raise credentials_exc from err
 
     user = db.get(User, user_id)
     if user is None:

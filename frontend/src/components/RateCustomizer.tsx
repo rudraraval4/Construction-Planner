@@ -8,6 +8,7 @@ import {
   type CustomBOQInput,
 } from "@/api/customBoq";
 import type { BOQItem } from "@/api/reports";
+import { getApiErrorMessage } from "@/lib/errors";
 
 const BUCKET_DEFAULT_UNIT: Record<string, string> = {
   materials: "bag",
@@ -90,9 +91,7 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
     const label = BUCKET_LABELS[activeBucket];
     const q = search.trim().toLowerCase();
     return customItems.filter(
-      (it) =>
-        it.category === label &&
-        (!q || it.description.toLowerCase().includes(q)),
+      (it) => it.category === label && (!q || it.description.toLowerCase().includes(q)),
     );
   }, [customItems, activeBucket, search]);
 
@@ -114,8 +113,8 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
       await saveOverrides(projectId, payload);
       onSaved();
       onClose();
-    } catch (err: any) {
-      setError(err.response?.data?.detail ?? "Save failed");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Save failed"));
     } finally {
       setSaving(false);
     }
@@ -144,8 +143,8 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
       setCustomMutated(true);
       await refreshCustom();
       setAddDraft(emptyDraft(activeBucket));
-    } catch (err: any) {
-      setError(err.response?.data?.detail ?? "Add failed");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Add failed"));
     } finally {
       setAddBusy(false);
     }
@@ -163,8 +162,8 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
       await refreshCustom();
       setEditingId(null);
       setEditDraft(null);
-    } catch (err: any) {
-      setError(err.response?.data?.detail ?? "Update failed");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Update failed"));
     }
   }
 
@@ -175,8 +174,8 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
       await deleteCustomItem(projectId, item.id);
       setCustomMutated(true);
       await refreshCustom();
-    } catch (err: any) {
-      setError(err.response?.data?.detail ?? "Delete failed");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Delete failed"));
     }
   }
 
@@ -200,7 +199,10 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
               Override default rates or add your own items under each category.
             </p>
           </div>
-          <button onClick={handleClose} className="text-2xl leading-none text-slate-400 hover:text-slate-700">
+          <button
+            onClick={handleClose}
+            className="text-2xl leading-none text-slate-400 hover:text-slate-700"
+          >
             ×
           </button>
         </header>
@@ -208,7 +210,9 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
         <div className="border-b border-slate-200 px-6 py-3">
           <div className="flex flex-wrap gap-2">
             {(Object.keys(BUCKET_LABELS) as BucketKey[]).map((b) => {
-              const customCount = customItems.filter((it) => it.category === BUCKET_LABELS[b]).length;
+              const customCount = customItems.filter(
+                (it) => it.category === BUCKET_LABELS[b],
+              ).length;
               const rateCount = buckets[b]?.length ?? 0;
               const total = rateCount + customCount;
               return (
@@ -277,7 +281,9 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
                   onChange={(e) => setAddDraft({ ...addDraft, unit: e.target.value })}
                   className="col-span-3 rounded-md border border-slate-300 px-2 py-1.5 text-sm sm:col-span-2"
                 >
-                  {UNITS.map((u) => <option key={u}>{u}</option>)}
+                  {UNITS.map((u) => (
+                    <option key={u}>{u}</option>
+                  ))}
                 </select>
                 <input
                   required
@@ -308,14 +314,19 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
                 </button>
               </div>
               <p className="mt-2 text-xs text-slate-500">
-                Amount: ₹{((addDraft.quantity || 0) * (addDraft.rate || 0)).toLocaleString("en-IN", { maximumFractionDigits: 0 })}
+                Amount: ₹
+                {((addDraft.quantity || 0) * (addDraft.rate || 0)).toLocaleString("en-IN", {
+                  maximumFractionDigits: 0,
+                })}
               </p>
             </form>
           )}
         </div>
 
         {error && (
-          <div className="mx-6 mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+          <div className="mx-6 mt-3 rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            {error}
+          </div>
         )}
 
         <div className="flex-1 overflow-y-auto px-6 py-4">
@@ -338,22 +349,33 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
                                 <div className="grid grid-cols-12 gap-2">
                                   <input
                                     value={editDraft.description}
-                                    onChange={(e) => setEditDraft({ ...editDraft, description: e.target.value })}
+                                    onChange={(e) =>
+                                      setEditDraft({ ...editDraft, description: e.target.value })
+                                    }
                                     className="col-span-12 rounded-md border border-slate-300 px-2 py-1 text-sm sm:col-span-5"
                                   />
                                   <select
                                     value={editDraft.unit}
-                                    onChange={(e) => setEditDraft({ ...editDraft, unit: e.target.value })}
+                                    onChange={(e) =>
+                                      setEditDraft({ ...editDraft, unit: e.target.value })
+                                    }
                                     className="col-span-3 rounded-md border border-slate-300 px-2 py-1 text-sm sm:col-span-2"
                                   >
-                                    {UNITS.map((u) => <option key={u}>{u}</option>)}
+                                    {UNITS.map((u) => (
+                                      <option key={u}>{u}</option>
+                                    ))}
                                   </select>
                                   <input
                                     type="number"
                                     step="any"
                                     min="0"
                                     value={editDraft.quantity}
-                                    onChange={(e) => setEditDraft({ ...editDraft, quantity: Number(e.target.value) })}
+                                    onChange={(e) =>
+                                      setEditDraft({
+                                        ...editDraft,
+                                        quantity: Number(e.target.value),
+                                      })
+                                    }
                                     className="col-span-3 rounded-md border border-slate-300 px-2 py-1 text-right text-sm tabular-nums sm:col-span-2"
                                   />
                                   <input
@@ -361,7 +383,9 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
                                     step="any"
                                     min="0"
                                     value={editDraft.rate}
-                                    onChange={(e) => setEditDraft({ ...editDraft, rate: Number(e.target.value) })}
+                                    onChange={(e) =>
+                                      setEditDraft({ ...editDraft, rate: Number(e.target.value) })
+                                    }
                                     className="col-span-3 rounded-md border border-slate-300 px-2 py-1 text-right text-sm tabular-nums sm:col-span-2"
                                   />
                                   <div className="col-span-3 flex gap-1 sm:col-span-1">
@@ -396,7 +420,8 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
                                   </span>
                                 </p>
                                 <p className="text-xs text-slate-500">
-                                  {it.quantity.toLocaleString("en-IN")} {it.unit} × ₹{it.rate.toLocaleString("en-IN")}
+                                  {it.quantity.toLocaleString("en-IN")} {it.unit} × ₹
+                                  {it.rate.toLocaleString("en-IN")}
                                 </p>
                               </td>
                               <td className="px-3 py-2 text-right tabular-nums font-medium text-slate-900">
@@ -473,7 +498,9 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
                             <td className="py-2 pl-3">
                               <div className="flex items-center gap-2">
                                 <div className="relative flex-1">
-                                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">₹</span>
+                                  <span className="absolute left-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+                                    ₹
+                                  </span>
                                   <input
                                     type="number"
                                     min={0}

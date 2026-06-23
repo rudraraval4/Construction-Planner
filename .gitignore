@@ -12,6 +12,14 @@ venv/
 node_modules/
 dist/
 .vite/
+*.tsbuildinfo
+
+# Python tooling caches
+.ruff_cache/
+.mypy_cache/
+.pytest_cache/
+htmlcov/
+.coverage
 
 # IDE
 .idea/

@@ -50,7 +50,9 @@ def list_custom(
     return [CustomBOQItemOut.model_validate(r) for r in rows]
 
 
-@router.post("/{project_id}/boq/custom", response_model=CustomBOQItemOut, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/{project_id}/boq/custom", response_model=CustomBOQItemOut, status_code=status.HTTP_201_CREATED
+)
 def add_custom(
     project_id: int,
     payload: CustomBOQItemIn,
@@ -58,9 +60,7 @@ def add_custom(
     current_user: User = Depends(get_current_user),
 ):
     _get_owned(project_id, current_user, db)
-    max_seq = (
-        db.query(BOQItem).filter(BOQItem.project_id == project_id).count() + 1
-    )
+    max_seq = db.query(BOQItem).filter(BOQItem.project_id == project_id).count() + 1
     item = BOQItem(
         project_id=project_id,
         sequence=max_seq * 1000,  # custom items sort after engine items

@@ -34,10 +34,35 @@ export function basicsFromProject(p: Project): BasicsData {
 }
 
 const INDIAN_STATES = [
-  "Andhra Pradesh","Arunachal Pradesh","Assam","Bihar","Chhattisgarh","Delhi","Goa","Gujarat",
-  "Haryana","Himachal Pradesh","Jharkhand","Karnataka","Kerala","Madhya Pradesh","Maharashtra",
-  "Manipur","Meghalaya","Mizoram","Nagaland","Odisha","Punjab","Rajasthan","Sikkim","Tamil Nadu",
-  "Telangana","Tripura","Uttar Pradesh","Uttarakhand","West Bengal",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chhattisgarh",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
 ];
 
 interface Props {
@@ -52,7 +77,8 @@ export default function BasicsStep({ data, onChange }: Props) {
   };
 
   const onBuaPerFloorChange = (bpf: number | null) => {
-    const total = bpf != null && data.floors != null ? Math.round(bpf * data.floors) : data.total_bua_sqft;
+    const total =
+      bpf != null && data.floors != null ? Math.round(bpf * data.floors) : data.total_bua_sqft;
     onChange({ bua_per_floor_sqft: bpf, total_bua_sqft: total });
   };
 

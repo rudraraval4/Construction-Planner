@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { register } from "@/api/auth";
 import { useAuthStore } from "@/stores/authStore";
+import { getApiErrorMessage } from "@/lib/errors";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -33,8 +34,8 @@ export default function Register() {
       });
       setAuth(res.access_token, res.user);
       navigate("/");
-    } catch (err: any) {
-      setError(err.response?.data?.detail ?? "Registration failed");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Registration failed"));
     } finally {
       setSubmitting(false);
     }

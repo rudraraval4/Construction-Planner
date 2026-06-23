@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Stepper } from "@/components/wizard/Stepper";
-import BasicsStep, { type BasicsData, basicsFromProject } from "@/components/wizard/steps/BasicsStep";
+import BasicsStep, {
+  type BasicsData,
+  basicsFromProject,
+} from "@/components/wizard/steps/BasicsStep";
 import StructureStep, {
   type StructureData,
   STRUCTURE_DEFAULTS,
@@ -13,7 +16,8 @@ import FinishesStep, {
 import MEPStep, { type MEPData, MEP_DEFAULTS } from "@/components/wizard/steps/MEPStep";
 import ReviewStep from "@/components/wizard/steps/ReviewStep";
 import { createProject, getProject, updateProject } from "@/api/projects";
-import type { Project } from "@/types";
+import type { Project, ProjectCreate } from "@/types";
+import { getApiErrorMessage } from "@/lib/errors";
 
 const STEPS = [
   { label: "Basics", key: "basics" },
@@ -38,11 +42,12 @@ const EMPTY_BASICS: BasicsData = {
   total_bua_sqft: null,
 };
 
-function mergeSpecs<T>(defaults: T, current: Partial<T> | null | undefined): T {
-  const merged = { ...defaults } as any;
+function mergeSpecs<T extends object>(defaults: T, current: Partial<T> | null | undefined): T {
+  const merged = { ...defaults } as T;
   if (current) {
     for (const k of Object.keys(current) as (keyof T)[]) {
-      if (current[k] != null) merged[k] = current[k];
+      const v = current[k];
+      if (v != null) merged[k] = v as T[keyof T];
     }
   }
   return merged;
@@ -81,7 +86,10 @@ export default function ProjectWizard() {
 
   const canGoNext = step === 0 ? basics.name.trim().length > 0 : true;
 
-  async function save({ finish = false, goToReport = false }: { finish?: boolean; goToReport?: boolean } = {}) {
+  async function save({
+    finish = false,
+    goToReport = false,
+  }: { finish?: boolean; goToReport?: boolean } = {}) {
     if (!basics.name.trim()) {
       setError("Project name is required");
       setStep(0);
@@ -90,22 +98,22 @@ export default function ProjectWizard() {
     setSaving(true);
     setError(null);
     try {
-      const payload = {
+      const payload: ProjectCreate = {
         ...basics,
         specs: { ...structure, ...finishes, ...mep },
       };
       let pid = projectId;
       if (pid == null) {
-        const created = await createProject(payload as any);
+        const created = await createProject(payload);
         pid = created.id;
         setProjectId(pid);
       } else {
-        await updateProject(pid, payload as any);
+        await updateProject(pid, payload);
       }
       if (goToReport && pid != null) navigate(`/projects/${pid}/report`);
       else if (finish) navigate("/");
-    } catch (err: any) {
-      setError(err.response?.data?.detail ?? "Failed to save");
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, "Failed to save"));
     } finally {
       setSaving(false);
     }
@@ -119,9 +127,7 @@ export default function ProjectWizard() {
   }
 
   if (loading) {
-    return (
-      <div className="flex h-screen items-center justify-center text-slate-500">Loading…</div>
-    );
+    return <div className="flex h-screen items-center justify-center text-slate-500">Loading…</div>;
   }
 
   return (

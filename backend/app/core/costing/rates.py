@@ -78,7 +78,7 @@ class RateResolver:
         out: list[dict] = []
         seen: set[str] = set()
 
-        def add(bucket: str, code: str, info: dict, source: str):
+        def add(bucket: str, code: str, info: dict | float, source: str):
             if code in seen:
                 return
             seen.add(code)
@@ -87,7 +87,9 @@ class RateResolver:
                 {
                     "code": code,
                     "bucket": bucket,
-                    "description": info.get("description", code) if isinstance(info, dict) else code,
+                    "description": info.get("description", code)
+                    if isinstance(info, dict)
+                    else code,
                     "unit": info.get("unit", "") if isinstance(info, dict) else "",
                     "default_rate": float(info["rate"]) if isinstance(info, dict) else float(info),
                     "effective_rate": rate,
@@ -99,6 +101,10 @@ class RateResolver:
         # Pan-India is the union of all available codes
         for bucket in ("materials", "labor", "composite_per_sqft", "fixed"):
             for code, info in self.pan.get(bucket, {}).items():
-                src = "city" if (self.city_data and code in self.city_data.get(bucket, {})) else "pan_india"
+                src = (
+                    "city"
+                    if (self.city_data and code in self.city_data.get(bucket, {}))
+                    else "pan_india"
+                )
                 add(bucket, code, info, src)
         return out

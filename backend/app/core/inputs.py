@@ -16,16 +16,16 @@ class EngineInputs:
     state: str | None
 
     # Geometry (SI)
-    total_bua_sqm: float           # all floors combined
+    total_bua_sqm: float  # all floors combined
     bua_per_floor_sqm: float
     floors: int
     floor_height_m: float
-    perimeter_m: float             # external wall perimeter per floor
+    perimeter_m: float  # external wall perimeter per floor
 
     # Structure
-    concrete_grade: str            # M20/M25/M30
+    concrete_grade: str  # M20/M25/M30
     steel_grade: str
-    wall_material: str             # red_brick/aac/fly_ash
+    wall_material: str  # red_brick/aac/fly_ash
     wall_ext_m: float
     wall_int_m: float
     slab_thickness_m: float
@@ -134,32 +134,47 @@ def build_inputs(project: Project, specs: ProjectSpecs | None) -> EngineInputs:
         perimeter_m = 4 * side_m
         applied.append("perimeter from sqrt(BUA per floor)")
 
-    floor_height_m = _f(
-        s.floor_height_mm if s else None, C.DEFAULT_FLOOR_HEIGHT_M * 1000, "floor height 3000mm", applied
-    ) / 1000
+    floor_height_m = (
+        _f(
+            s.floor_height_mm if s else None,
+            C.DEFAULT_FLOOR_HEIGHT_M * 1000,
+            "floor height 3000mm",
+            applied,
+        )
+        / 1000
+    )
 
     # ---- Structure ----
     concrete_grade = _s(s.concrete_grade if s else None, "M20", "concrete M20", applied)
     steel_grade = _s(s.steel_grade if s else None, "Fe500", "steel Fe500", applied)
     wall_material = _norm_wall(s.wall_material if s else None, applied)
-    wall_ext_m = _f(
-        s.wall_thickness_external_mm if s else None,
-        C.DEFAULT_EXT_WALL_M * 1000,
-        "ext wall 230mm",
-        applied,
-    ) / 1000
-    wall_int_m = _f(
-        s.wall_thickness_internal_mm if s else None,
-        C.DEFAULT_INT_WALL_M * 1000,
-        "int wall 115mm",
-        applied,
-    ) / 1000
-    slab_thickness_m = _f(
-        s.slab_thickness_mm if s else None,
-        C.DEFAULT_SLAB_THICKNESS_M * 1000,
-        "slab 125mm",
-        applied,
-    ) / 1000
+    wall_ext_m = (
+        _f(
+            s.wall_thickness_external_mm if s else None,
+            C.DEFAULT_EXT_WALL_M * 1000,
+            "ext wall 230mm",
+            applied,
+        )
+        / 1000
+    )
+    wall_int_m = (
+        _f(
+            s.wall_thickness_internal_mm if s else None,
+            C.DEFAULT_INT_WALL_M * 1000,
+            "int wall 115mm",
+            applied,
+        )
+        / 1000
+    )
+    slab_thickness_m = (
+        _f(
+            s.slab_thickness_mm if s else None,
+            C.DEFAULT_SLAB_THICKNESS_M * 1000,
+            "slab 125mm",
+            applied,
+        )
+        / 1000
+    )
 
     # ---- Columns ----
     n_columns = max(4, round(bua_per_floor_sqm / C.SQM_PER_COLUMN))

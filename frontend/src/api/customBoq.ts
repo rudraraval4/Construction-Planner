@@ -25,10 +25,7 @@ export async function updateCustomItem(
   itemId: number,
   payload: CustomBOQInput,
 ): Promise<BOQItem> {
-  const { data } = await api.patch<BOQItem>(
-    `/projects/${projectId}/boq/custom/${itemId}`,
-    payload,
-  );
+  const { data } = await api.patch<BOQItem>(`/projects/${projectId}/boq/custom/${itemId}`, payload);
   return data;
 }
 

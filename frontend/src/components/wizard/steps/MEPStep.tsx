@@ -25,33 +25,33 @@ export default function MEPStep({ data, onChange }: Props) {
     <div className="space-y-5">
       <Field label="Electrical Tier" hint="Wiring, switches, fixtures, panels">
         <RadioGroup
-          value={data.electrical_tier as any}
+          value={data.electrical_tier}
           onChange={(v) => onChange({ electrical_tier: v })}
           options={tierOptions({
             basic: "Generic switches, basic wiring (₹120/sqft)",
             standard: "Branded modular (Anchor/Havells) (₹180/sqft)",
             premium: "Premium modular + smart features (₹280/sqft)",
             luxury: "Full smart home + premium fixtures (₹400+/sqft)",
-          }) as any}
+          })}
         />
       </Field>
 
       <Field label="Plumbing Tier" hint="Pipes, sanitaryware, fittings">
         <RadioGroup
-          value={data.plumbing_tier as any}
+          value={data.plumbing_tier}
           onChange={(v) => onChange({ plumbing_tier: v })}
           options={tierOptions({
             basic: "PVC pipes, basic sanitaryware (₹80/sqft)",
             standard: "CPVC + Cera/Hindware (₹130/sqft)",
             premium: "Branded CPVC + Jaquar/Kohler (₹220/sqft)",
             luxury: "Premium imported fittings (₹350+/sqft)",
-          }) as any}
+          })}
         />
       </Field>
 
       <p className="rounded-md bg-amber-50 px-4 py-3 text-xs text-amber-800">
-        MEP costs are computed as a lump-sum per sq ft based on tier. Detailed itemized
-        MEP estimation will arrive in a future release.
+        MEP costs are computed as a lump-sum per sq ft based on tier. Detailed itemized MEP
+        estimation will arrive in a future release.
       </p>
     </div>
   );

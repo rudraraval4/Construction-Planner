@@ -1,9 +1,13 @@
 from datetime import datetime
+from typing import TYPE_CHECKING
 
 from sqlalchemy import DateTime, Float, ForeignKey, Integer, String, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.models.user import User
 
 
 class Project(Base):
@@ -19,13 +23,17 @@ class Project(Base):
     state: Mapped[str | None] = mapped_column(String(100), nullable=True)
     pincode: Mapped[str | None] = mapped_column(String(10), nullable=True)
 
-    project_type: Mapped[str | None] = mapped_column(String(40), nullable=True)  # residential/commercial/mixed
+    project_type: Mapped[str | None] = mapped_column(
+        String(40), nullable=True
+    )  # residential/commercial/mixed
 
     plot_length_ft: Mapped[float | None] = mapped_column(Float, nullable=True)
     plot_width_ft: Mapped[float | None] = mapped_column(Float, nullable=True)
     plot_area_sqft: Mapped[float | None] = mapped_column(Float, nullable=True)
 
-    floors: Mapped[int | None] = mapped_column(Integer, nullable=True)  # G + X (stored as total floors)
+    floors: Mapped[int | None] = mapped_column(
+        Integer, nullable=True
+    )  # G + X (stored as total floors)
     bua_per_floor_sqft: Mapped[float | None] = mapped_column(Float, nullable=True)
     total_bua_sqft: Mapped[float | None] = mapped_column(Float, nullable=True)
 

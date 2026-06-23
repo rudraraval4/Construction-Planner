@@ -74,7 +74,9 @@ def set_overrides(
 ):
     project = _get_owned(project_id, current_user, db)
     # Strip out blank/zero overrides; user clearing a field removes the override
-    clean = {k: float(v) for k, v in payload.overrides.items() if v not in (None, "") and float(v) > 0}
+    clean = {
+        k: float(v) for k, v in payload.overrides.items() if v not in (None, "") and float(v) > 0
+    }
     project.rate_overrides = json.dumps(clean)
     db.commit()
     return RateOverrides(overrides=clean)

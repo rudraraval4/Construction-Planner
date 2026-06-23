@@ -1,4 +1,5 @@
 from types import SimpleNamespace
+from typing import cast
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel
@@ -17,11 +18,11 @@ from app.models import (
     CostSummary,
     MaterialRequirement,
     Project,
+    ProjectSpecs,
     ScheduleActivity,
     User,
 )
 from app.schemas.report import BOQItemOut, CostSummaryOut, MaterialOut, ReportOut
-
 
 SPEC_OVERRIDABLE_FIELDS = (
     "quality_tier",
@@ -47,6 +48,7 @@ class ScenarioRequest(BaseModel):
     steel_grade: str | None = None
     wall_material: str | None = None
 
+
 router = APIRouter()
 
 
@@ -69,12 +71,14 @@ def run_calculation(
 
     # Wipe previous engine-generated results (preserve user-added custom rows)
     db.query(BOQItem).filter(
-        BOQItem.project_id == project_id, BOQItem.is_custom == False  # noqa: E712
+        BOQItem.project_id == project_id,
+        BOQItem.is_custom == False,  # noqa: E712
     ).delete(synchronize_session=False)
     db.query(MaterialRequirement).filter(MaterialRequirement.project_id == project_id).delete()
     db.query(CostSummary).filter(CostSummary.project_id == project_id).delete()
 
-    # Persist BOQ from engine. Custom items already exist with sequence numbers we need to skip past.
+    # Persist BOQ from engine. Custom items already exist with sequence numbers
+    # we need to skip past.
     max_seq = max((r.seq for r in result.boq), default=0)
     for row in result.boq:
         db.add(
@@ -241,17 +245,27 @@ def preview_scenario(
     base = project.specs
     transient_attrs = {}
     for field in (
-        "structure_type", "concrete_grade", "steel_grade",
-        "wall_material", "wall_thickness_external_mm", "wall_thickness_internal_mm",
-        "slab_thickness_mm", "floor_height_mm",
-        "quality_tier", "flooring_type", "door_window_type", "paint_type",
-        "electrical_tier", "plumbing_tier",
+        "structure_type",
+        "concrete_grade",
+        "steel_grade",
+        "wall_material",
+        "wall_thickness_external_mm",
+        "wall_thickness_internal_mm",
+        "slab_thickness_mm",
+        "floor_height_mm",
+        "quality_tier",
+        "flooring_type",
+        "door_window_type",
+        "paint_type",
+        "electrical_tier",
+        "plumbing_tier",
     ):
         transient_attrs[field] = getattr(base, field, None) if base else None
     transient_attrs.update(overrides)
+    # Duck-typed stand-in for ProjectSpecs; the engine only reads attributes.
     transient_specs = SimpleNamespace(**transient_attrs)
 
-    result = calculate(project, transient_specs)
+    result = calculate(project, cast(ProjectSpecs, transient_specs))
 
     # Aggregate BOQ by category for the diff view
     by_category: dict[str, float] = {}
@@ -265,7 +279,12 @@ def preview_scenario(
             for k, v in sorted(by_category.items(), key=lambda x: -x[1])
         ],
         "materials": [
-            {"material": m["material"], "unit": m["unit"], "quantity": m["quantity"], "amount": m["amount"]}
+            {
+                "material": m["material"],
+                "unit": m["unit"],
+                "quantity": m["quantity"],
+                "amount": m["amount"],
+            }
             for m in result.materials.values()
         ],
         "rate_source": result.rate_source,
@@ -282,14 +301,9 @@ def download_report_pdf(
     project = _get_owned(project_id, current_user, db)
     cost = db.query(CostSummary).filter(CostSummary.project_id == project_id).first()
     if not cost:
-        raise HTTPException(
-            status_code=404, detail="No report yet — generate calculations first"
-        )
+        raise HTTPException(status_code=404, detail="No report yet — generate calculations first")
     boq = (
-        db.query(BOQItem)
-        .filter(BOQItem.project_id == project_id)
-        .order_by(BOQItem.sequence)
-        .all()
+        db.query(BOQItem).filter(BOQItem.project_id == project_id).order_by(BOQItem.sequence).all()
     )
     materials = (
         db.query(MaterialRequirement)
@@ -333,16 +347,9 @@ def download_report_pdf(
 def _build_report(project_id: int, db: Session, defaults: list[str]) -> ReportOut:
     cs = db.query(CostSummary).filter(CostSummary.project_id == project_id).first()
     boq = (
-        db.query(BOQItem)
-        .filter(BOQItem.project_id == project_id)
-        .order_by(BOQItem.sequence)
-        .all()
+        db.query(BOQItem).filter(BOQItem.project_id == project_id).order_by(BOQItem.sequence).all()
     )
-    mats = (
-        db.query(MaterialRequirement)
-        .filter(MaterialRequirement.project_id == project_id)
-        .all()
-    )
+    mats = db.query(MaterialRequirement).filter(MaterialRequirement.project_id == project_id).all()
     return ReportOut(
         project_id=project_id,
         cost_summary=CostSummaryOut.model_validate(cs),

@@ -102,8 +102,7 @@ export function SelectWithOther({
   warning,
   onOtherToggle,
 }: SelectWithOtherProps) {
-  const valueIsCustom =
-    value != null && value !== "" && !options.some((o) => o.value === value);
+  const valueIsCustom = value != null && value !== "" && !options.some((o) => o.value === value);
   const [otherMode, setOtherModeRaw] = useState(valueIsCustom);
 
   const setOtherMode = (v: boolean) => {
@@ -169,7 +168,6 @@ export function SelectWithOther({
   );
 }
 
-
 interface RadioGroupProps<T extends string> {
   value: T | null | undefined;
   onChange: (v: T) => void;
@@ -201,9 +199,7 @@ export function RadioGroup<T extends string>({
             <div className={`font-medium ${selected ? "text-brand-900" : "text-slate-900"}`}>
               {o.label}
             </div>
-            {o.description && (
-              <div className="mt-0.5 text-xs text-slate-500">{o.description}</div>
-            )}
+            {o.description && <div className="mt-0.5 text-xs text-slate-500">{o.description}</div>}
           </button>
         );
       })}
