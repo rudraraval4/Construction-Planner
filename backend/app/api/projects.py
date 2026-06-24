@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
-from sqlalchemy import func
-from sqlalchemy.orm import Session
+from sqlalchemy import case, func
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.dependencies import get_current_user
@@ -33,11 +33,21 @@ def get_stats(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    rows = db.query(Project).filter(Project.user_id == current_user.id).all()
-    total_projects = len(rows)
-    calculated = sum(1 for p in rows if p.status == "calculated")
-    drafts = total_projects - calculated
-    total_bua = sum((p.total_bua_sqft or 0.0) for p in rows)
+    # Single aggregate query instead of loading every project into memory.
+    calc = case((Project.status == "calculated", 1), else_=0)
+    calc_bua = case((Project.status == "calculated", Project.total_bua_sqft), else_=0.0)
+    agg = (
+        db.query(
+            func.count(Project.id),
+            func.coalesce(func.sum(calc), 0),
+            func.coalesce(func.sum(Project.total_bua_sqft), 0.0),
+            func.coalesce(func.sum(calc_bua), 0.0),
+        )
+        .filter(Project.user_id == current_user.id)
+        .one()
+    )
+    total_projects, calculated, total_bua, calculated_bua = agg
+    calculated = int(calculated)
 
     cost_total = (
         db.query(func.coalesce(func.sum(CostSummary.total_cost), 0.0))
@@ -46,14 +56,13 @@ def get_stats(
         .scalar()
     ) or 0.0
 
-    calculated_bua = sum((p.total_bua_sqft or 0.0) for p in rows if p.status == "calculated")
-    avg_cost_psf = (cost_total / calculated_bua) if calculated_bua > 0 else 0.0
+    avg_cost_psf = (cost_total / calculated_bua) if calculated_bua else 0.0
 
     return ProjectStats(
         total_projects=total_projects,
         calculated_count=calculated,
-        draft_count=drafts,
-        total_bua_sqft=round(total_bua, 2),
+        draft_count=total_projects - calculated,
+        total_bua_sqft=round(total_bua or 0.0, 2),
         total_cost=round(cost_total, 2),
         avg_cost_per_sqft=round(avg_cost_psf, 2),
     )
@@ -68,6 +77,7 @@ def list_projects(
 ):
     return (
         db.query(Project)
+        .options(joinedload(Project.specs))  # avoid N+1 when serializing specs
         .filter(Project.user_id == current_user.id)
         .order_by(Project.updated_at.desc())
         .offset(offset)

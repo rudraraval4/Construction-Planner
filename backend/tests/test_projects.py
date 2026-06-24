@@ -82,3 +82,18 @@ def test_pagination_limits_results(client: TestClient, auth_headers):
 def test_pagination_rejects_invalid_limit(client: TestClient, auth_headers):
     assert client.get("/projects?limit=0", headers=auth_headers).status_code == 422
     assert client.get("/projects?limit=999", headers=auth_headers).status_code == 422
+
+
+def test_stats_aggregate(client: TestClient, auth_headers):
+    # Two projects, one calculated.
+    pid = _create(client, auth_headers)
+    _create(client, auth_headers)
+    client.post(f"/projects/{pid}/calculate", headers=auth_headers)
+
+    stats = client.get("/projects/stats", headers=auth_headers).json()
+    assert stats["total_projects"] == 2
+    assert stats["calculated_count"] == 1
+    assert stats["draft_count"] == 1
+    assert stats["total_bua_sqft"] == 4000.0  # 2 x 2000
+    assert stats["total_cost"] > 0
+    assert stats["avg_cost_per_sqft"] > 0

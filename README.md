@@ -105,6 +105,12 @@ docker compose up --build
 `.github/workflows/ci.yml` runs on every push/PR: backend (ruff, mypy, pytest),
 frontend (eslint, tsc, vitest, build), then builds both Docker images.
 
+## Operations
+
+See [`docs/deployment.md`](docs/deployment.md) for the production runbook:
+configuration matrix, deploy steps, migrations, backups/restore, scaling,
+health/readiness probes, rollback, and a security checklist.
+
 ## Project Layout
 
 ```

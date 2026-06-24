@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     sentry_traces_sample_rate: float = 0.1
     metrics_enabled: bool = True
     database_url: str = "sqlite:///./construction_planner.db"
+    # Connection pool tuning (ignored for SQLite).
+    db_pool_size: int = 5
+    db_max_overflow: int = 10
     jwt_secret: str = "dev-secret-change-me"
     jwt_algorithm: str = "HS256"
     # Short-lived access token + long-lived rotating refresh token.
