@@ -1,50 +1,62 @@
-import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { register } from "@/api/auth";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { register as registerUser } from "@/api/auth";
 import { useAuthStore } from "@/stores/authStore";
 import { getApiErrorMessage } from "@/lib/errors";
+import { toast } from "@/stores/toastStore";
+
+const schema = z.object({
+  name: z.string().min(1, "Name is required"),
+  email: z.string().email("Enter a valid email"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+  organization: z.string().optional(),
+  phone: z.string().optional(),
+});
+
+type FormValues = z.infer<typeof schema>;
+
+const FIELDS = [
+  { k: "name", label: "Full name", type: "text" },
+  { k: "email", label: "Email", type: "email" },
+  { k: "password", label: "Password (min 8 chars)", type: "password" },
+  { k: "organization", label: "Organization (optional)", type: "text" },
+  { k: "phone", label: "Phone (optional)", type: "tel" },
+] as const;
 
 export default function Register() {
   const navigate = useNavigate();
   const setAuth = useAuthStore((s) => s.setAuth);
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    password: "",
-    organization: "",
-    phone: "",
-  });
-  const [error, setError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
-  const onChange = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setForm({ ...form, [k]: e.target.value });
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setSubmitting(true);
+  async function onSubmit(values: FormValues) {
     try {
-      const user = await register({
-        name: form.name,
-        email: form.email,
-        password: form.password,
-        organization: form.organization || undefined,
-        phone: form.phone || undefined,
+      const user = await registerUser({
+        name: values.name,
+        email: values.email,
+        password: values.password,
+        organization: values.organization || undefined,
+        phone: values.phone || undefined,
       });
       setAuth(user);
+      toast.success("Account created");
       navigate("/");
     } catch (err: unknown) {
-      setError(getApiErrorMessage(err, "Registration failed"));
-    } finally {
-      setSubmitting(false);
+      setError("root", { message: getApiErrorMessage(err, "Registration failed") });
     }
   }
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-8">
       <form
-        onSubmit={handleSubmit}
+        onSubmit={handleSubmit(onSubmit)}
+        noValidate
         className="w-full max-w-md space-y-4 rounded-2xl border border-slate-200 bg-white p-8 shadow-sm"
       >
         <div>
@@ -52,35 +64,30 @@ export default function Register() {
           <p className="mt-1 text-sm text-slate-500">Start planning your projects</p>
         </div>
 
-        {error && (
-          <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">{error}</div>
+        {errors.root && (
+          <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
+            {errors.root.message}
+          </div>
         )}
 
-        {[
-          { k: "name", label: "Full name", type: "text", required: true },
-          { k: "email", label: "Email", type: "email", required: true },
-          { k: "password", label: "Password (min 8 chars)", type: "password", required: true },
-          { k: "organization", label: "Organization (optional)", type: "text", required: false },
-          { k: "phone", label: "Phone (optional)", type: "tel", required: false },
-        ].map(({ k, label, type, required }) => (
+        {FIELDS.map(({ k, label, type }) => (
           <div key={k}>
             <label className="text-sm font-medium text-slate-700">{label}</label>
             <input
               type={type}
-              required={required}
-              value={form[k as keyof typeof form]}
-              onChange={onChange(k as keyof typeof form)}
+              {...register(k)}
               className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
+            {errors[k] && <p className="mt-1 text-xs text-red-600">{errors[k]?.message}</p>}
           </div>
         ))}
 
         <button
           type="submit"
-          disabled={submitting}
+          disabled={isSubmitting}
           className="w-full rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
         >
-          {submitting ? "Creating…" : "Create account"}
+          {isSubmitting ? "Creating…" : "Create account"}
         </button>
 
         <p className="text-center text-sm text-slate-600">

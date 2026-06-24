@@ -1,7 +1,9 @@
 import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
+import { toast } from "@/stores/toastStore";
+import { env } from "@/lib/env";
 
 export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8000",
+  baseURL: env.apiUrl,
   withCredentials: true, // send/receive httpOnly auth cookies
 });
 
@@ -65,6 +67,10 @@ api.interceptors.response.use(
 
     if (status === 401 && !isAuthEndpoint(url)) {
       redirectToLogin();
+    } else if (status === undefined) {
+      toast.error("Network error — please check your connection.");
+    } else if (status >= 500) {
+      toast.error("Server error — please try again in a moment.");
     }
     return Promise.reject(error);
   },

@@ -42,6 +42,16 @@ describe("Login", () => {
     expect(navigate).toHaveBeenCalledWith("/");
   });
 
+  it("validates the email client-side before calling the API", async () => {
+    const { container } = renderLogin();
+    await userEvent.type(screen.getByRole("textbox"), "not-an-email");
+    await userEvent.type(container.querySelector('input[type="password"]')!, "secret");
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    expect(await screen.findByText("Enter a valid email")).toBeInTheDocument();
+    expect(loginFn).not.toHaveBeenCalled();
+  });
+
   it("shows an error message when login fails", async () => {
     const { AxiosError } = await import("axios");
     const err = new AxiosError("fail");
