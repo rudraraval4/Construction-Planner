@@ -88,12 +88,20 @@ def promote_admin(db: Session, email: str) -> bool:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Seed rates and optionally promote an admin.")
     parser.add_argument("--admin", metavar="EMAIL", help="promote this user to admin")
+    parser.add_argument(
+        "--if-empty",
+        action="store_true",
+        help="only seed when the rates table is empty (safe for container startup)",
+    )
     args = parser.parse_args()
 
     db = SessionLocal()
     try:
-        n = seed_rates(db)
-        print(f"Seeded {n} rates.")
+        if args.if_empty and db.query(Rate).count() > 0:
+            print("Rates already present — skipping seed (--if-empty).")
+        else:
+            n = seed_rates(db)
+            print(f"Seeded {n} rates.")
         if args.admin:
             ok = promote_admin(db, args.admin)
             print(f"Admin {args.admin}: {'promoted' if ok else 'NOT FOUND'}")

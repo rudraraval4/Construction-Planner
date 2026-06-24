@@ -1,0 +1,48 @@
+# Full stack: Postgres + API + static frontend.
+# Quickstart:
+#   cp .env.docker.example .env   # then set a real JWT_SECRET (openssl rand -hex 32)
+#   docker compose up --build
+# App:  http://localhost:8080      API: http://localhost:8000/docs
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-cp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-cp}
+      POSTGRES_DB: ${POSTGRES_DB:-construction_planner}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-cp}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment:
+      ENVIRONMENT: production
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (openssl rand -hex 32)}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-cp}:${POSTGRES_PASSWORD:-cp}@db:5432/${POSTGRES_DB:-construction_planner}
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+
+  web:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8000}
+        VITE_SENTRY_DSN: ${VITE_SENTRY_DSN:-}
+    depends_on:
+      - api
+    ports:
+      - "8080:80"
+
+volumes:
+  pgdata:

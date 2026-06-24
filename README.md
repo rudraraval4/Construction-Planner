@@ -72,8 +72,9 @@ Backend settings live in `backend/.env` (see `.env.example`):
 | `ENVIRONMENT` | `development` or `production`. Production enforces a strong `JWT_SECRET` and disables table auto-create. |
 | `DATABASE_URL` | SQLite for dev; a PostgreSQL URL for prod. |
 | `JWT_SECRET` | Generate with `openssl rand -hex 32`. The app refuses to boot in production with the placeholder or a secret shorter than 32 chars. |
-| `JWT_EXPIRE_MINUTES` | Token lifetime (default 7 days). |
+| `ACCESS_TOKEN_EXPIRE_MINUTES` / `REFRESH_TOKEN_EXPIRE_DAYS` | Access (default 15 min) and rotating refresh (default 7 day) token lifetimes. |
 | `CORS_ORIGINS` | Comma-separated allowed frontend origins. |
+| `SENTRY_DSN` / `VITE_SENTRY_DSN` | Optional error tracking (backend / frontend). Blank disables it. |
 
 ## Database migrations
 
@@ -84,6 +85,25 @@ cd backend
 alembic upgrade head                              # apply migrations
 alembic revision --autogenerate -m "describe it"  # after changing models
 ```
+
+## Docker (full stack)
+
+Runs Postgres + API + static frontend with one command.
+
+```bash
+cp .env.docker.example .env     # then set JWT_SECRET (openssl rand -hex 32)
+docker compose up --build
+```
+
+- App: http://localhost:8080 · API docs: http://localhost:8000/docs
+- The API container runs migrations and seeds rates (only when empty) on start.
+- `VITE_API_URL` / `VITE_SENTRY_DSN` are inlined into the frontend at **build**
+  time (Vite), so they're passed as build args in `docker-compose.yml`.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push/PR: backend (ruff, mypy, pytest),
+frontend (eslint, tsc, vitest, build), then builds both Docker images.
 
 ## Project Layout
 
