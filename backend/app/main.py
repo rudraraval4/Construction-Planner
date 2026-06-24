@@ -1,4 +1,4 @@
-from fastapi import Depends, FastAPI, status
+from fastapi import Depends, FastAPI, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -10,11 +10,13 @@ from app.config import settings
 from app.core.errors import AppError, register_exception_handlers
 from app.core.logging import get_logger, setup_logging
 from app.core.middleware import CSRF_HEADER, request_context_middleware
+from app.core.monitoring import init_sentry, metrics_response
 from app.core.ratelimit import limiter
 from app.database import Base, engine, get_db
 
 setup_logging(settings.log_level)
 logger = get_logger("app.main")
+init_sentry()
 
 # Create tables on startup in development only.
 # Production manages schema with Alembic migrations: `alembic upgrade head`.
@@ -80,3 +82,12 @@ def ready(db: Session = Depends(get_db)):
             code="not_ready",
         ) from exc
     return {"status": "ready"}
+
+
+@app.get("/metrics", tags=["ops"], include_in_schema=False)
+def metrics():
+    """Prometheus exposition endpoint."""
+    if not settings.metrics_enabled:
+        raise AppError("Metrics disabled", status_code=404, code="not_found")
+    payload, content_type = metrics_response()
+    return Response(content=payload, media_type=content_type)

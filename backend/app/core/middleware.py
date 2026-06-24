@@ -6,12 +6,14 @@ import time
 import uuid
 from collections.abc import Awaitable, Callable
 
+import sentry_sdk
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
 from app.config import settings
 from app.core.cookies import ACCESS_COOKIE, CSRF_COOKIE, REFRESH_COOKIE
 from app.core.logging import get_logger, request_id_ctx
+from app.core.monitoring import record_request, route_template
 
 logger = get_logger("app.access")
 
@@ -67,9 +69,10 @@ def _csrf_check(request: Request) -> Response | None:
 async def request_context_middleware(
     request: Request, call_next: Callable[[Request], Awaitable[Response]]
 ) -> Response:
-    """Assign each request an ID, enforce CSRF, and log access lines."""
+    """Assign each request an ID, enforce CSRF, record metrics, and log access."""
     rid = request.headers.get(REQUEST_ID_HEADER) or uuid.uuid4().hex
     token = request_id_ctx.set(rid)
+    sentry_sdk.set_tag("request_id", rid)  # no-op when Sentry is disabled
     start = time.perf_counter()
     try:
         csrf_failure = _csrf_check(request)
@@ -77,9 +80,13 @@ async def request_context_middleware(
     finally:
         request_id_ctx.reset(token)
 
-    duration_ms = round((time.perf_counter() - start) * 1000, 2)
+    duration_s = time.perf_counter() - start
     response.headers[REQUEST_ID_HEADER] = rid
     _apply_security_headers(response)
+
+    if settings.metrics_enabled:
+        record_request(request.method, route_template(request), response.status_code, duration_s)
+
     logger.info(
         "request",
         extra={
@@ -87,7 +94,7 @@ async def request_context_middleware(
                 "method": request.method,
                 "path": request.url.path,
                 "status": response.status_code,
-                "duration_ms": duration_ms,
+                "duration_ms": round(duration_s * 1000, 2),
                 "request_id": rid,
             }
         },

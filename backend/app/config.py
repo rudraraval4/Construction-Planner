@@ -12,6 +12,10 @@ class Settings(BaseSettings):
 
     environment: str = "development"  # set to "production" to enforce hardening checks
     log_level: str = "INFO"
+    # Observability. Sentry is disabled when the DSN is empty; /metrics is on by default.
+    sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = 0.1
+    metrics_enabled: bool = True
     database_url: str = "sqlite:///./construction_planner.db"
     jwt_secret: str = "dev-secret-change-me"
     jwt_algorithm: str = "HS256"

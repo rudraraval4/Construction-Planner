@@ -11,6 +11,7 @@ Unhandled exceptions are logged with a full traceback and returned as a sanitize
 
 from __future__ import annotations
 
+import sentry_sdk
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -101,6 +102,7 @@ def register_exception_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
+        sentry_sdk.capture_exception(exc)  # no-op when Sentry is disabled
         logger.exception(
             "Unhandled exception",
             extra={"extra_fields": {"path": request.url.path, "method": request.method}},
