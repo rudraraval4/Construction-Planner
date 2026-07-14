@@ -1,29 +1,33 @@
 # Deployment & Operations Runbook
 
-Operational guide for running Construction Planner in production.
+Operational guide for running Construction Planner in production, hosted directly
+(no containers).
 
 ## Architecture
 
 ```
-Browser ──▶ web (nginx, static SPA)         :8080
-        ──▶ api (FastAPI/uvicorn)           :8000 ──▶ db (PostgreSQL) :5432
+Browser ──▶ reverse proxy (nginx/Caddy, TLS)
+              ├──▶ static SPA  (frontend/dist, served as files)
+              └──▶ /api  ──▶ FastAPI (gunicorn + uvicorn workers) :8000 ──▶ PostgreSQL :5432
 ```
 
-- **web** — built static assets served by nginx (SPA fallback). `VITE_*` values
-  are inlined at build time.
-- **api** — stateless FastAPI app; scale horizontally behind a load balancer.
+- **frontend** — static assets built with `npm run build`; served by the reverse
+  proxy (or any static host / CDN). `VITE_*` values are inlined at build time.
+- **backend** — stateless FastAPI app run under gunicorn with uvicorn workers;
+  scale by adding processes/hosts behind the proxy.
 - **db** — PostgreSQL; the only stateful component (back it up).
 
 ## Prerequisites
 
-- Docker + Docker Compose (or any container runtime / managed equivalents).
-- A TLS-terminating proxy in front of the app in production. Auth cookies are
-  `Secure` when `ENVIRONMENT=production`, so the public origin **must be HTTPS**
-  (localhost is exempt as a secure context).
+- **Server**: Python 3.12, PostgreSQL 14+, and a reverse proxy (nginx or Caddy).
+- **Build machine** (can be the same box or CI): Node 20 to build the frontend.
+- **TLS** at the proxy. Auth cookies are `Secure` when `ENVIRONMENT=production`, so
+  the public origin **must be HTTPS** (localhost is exempt as a secure context).
 
 ## Configuration
 
-Secrets and config come from environment variables (never commit real values).
+Backend config comes from environment variables (`backend/.env` or the service
+environment). Never commit real values.
 
 | Variable | Required | Notes |
 |----------|----------|-------|
@@ -34,72 +38,137 @@ Secrets and config come from environment variables (never commit real values).
 | `ACCESS_TOKEN_EXPIRE_MINUTES` / `REFRESH_TOKEN_EXPIRE_DAYS` | no | Defaults 15 / 7. |
 | `COOKIE_DOMAIN` | no | Set when API and SPA share a parent domain (e.g. `.example.com`). |
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | no | Per-process pool (defaults 5 / 10). |
-| `WEB_CONCURRENCY` | no | uvicorn worker processes per api container (default 2). |
 | `SENTRY_DSN` | no | Backend error tracking; blank disables. |
-| `VITE_API_URL` / `VITE_SENTRY_DSN` | build-time | Frontend API base + Sentry DSN. |
 | `METRICS_ENABLED` | no | Exposes `/metrics` (default true). |
 
-## Deploy (Docker Compose)
+Frontend build-time variables (inlined into the bundle by Vite):
+
+| Variable | Notes |
+|----------|-------|
+| `VITE_API_URL` | Public backend base URL the SPA calls (e.g. `https://api.example.com`). |
+| `VITE_SENTRY_DSN` | Optional frontend error tracking. |
+
+## Deploy — backend
 
 ```bash
-cp .env.docker.example .env
-#   set JWT_SECRET, POSTGRES_PASSWORD, CORS_ORIGINS, VITE_API_URL for your host
-docker compose up --build -d
-docker compose logs -f api   # watch migrations + startup
+cd backend
+python -m venv .venv && . .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -r requirements.txt gunicorn
+cp .env.example .env                             # then edit for production
+alembic upgrade head                             # apply migrations
+python -m app.seed --if-empty                    # seed rates only if table empty
+# Run under gunicorn with uvicorn workers (tune -w to CPU cores):
+gunicorn app.main:app -k uvicorn.workers.UvicornWorker -w 4 -b 127.0.0.1:8000
 ```
 
-On start the api container runs `alembic upgrade head` and seeds rates **only if
-the table is empty** (admin-edited rates are preserved across restarts).
+Run gunicorn under a process manager so it restarts on boot/crash. Example
+systemd unit (`/etc/systemd/system/construction-api.service`):
 
-### Promote an admin
+```ini
+[Unit]
+Description=Construction Planner API
+After=network.target postgresql.service
+
+[Service]
+WorkingDirectory=/srv/construction-planner/backend
+EnvironmentFile=/srv/construction-planner/backend/.env
+ExecStart=/srv/construction-planner/backend/.venv/bin/gunicorn app.main:app \
+  -k uvicorn.workers.UvicornWorker -w 4 -b 127.0.0.1:8000
+Restart=always
+User=www-data
+
+[Install]
+WantedBy=multi-user.target
+```
 
 ```bash
-docker compose exec api python -m app.seed --admin you@example.com
+sudo systemctl enable --now construction-api
 ```
 
-### Updating rates from the JSON source (overwrites edited values)
+## Deploy — frontend
 
 ```bash
-docker compose exec api python -m app.seed
+cd frontend
+npm ci
+VITE_API_URL=https://api.example.com npm run build   # outputs to frontend/dist
+# copy dist/ to the web root the proxy serves, e.g.:
+rsync -a --delete dist/ /var/www/construction-planner/
 ```
+
+### Reverse proxy (nginx example)
+
+```nginx
+server {
+    listen 443 ssl;
+    server_name app.example.com;
+    # ssl_certificate / ssl_certificate_key ...
+
+    root /var/www/construction-planner;
+    index index.html;
+
+    # SPA client-side routing
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    # Proxy API calls to the backend (adjust if the SPA calls a separate host)
+    location /api/ {
+        proxy_pass http://127.0.0.1:8000/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+```
+
+> If the SPA and API are on **separate** hostnames, point `VITE_API_URL` at the
+> API host and add that host to `CORS_ORIGINS`; the `/api/` proxy block is then
+> unnecessary.
 
 ## Database migrations
 
-Schema changes ship as Alembic revisions and are applied automatically on api
-start. To run manually:
+Schema changes ship as Alembic revisions. Apply on each deploy **before**
+restarting the API:
 
 ```bash
-docker compose exec api alembic upgrade head
-docker compose exec api alembic downgrade -1   # roll back one revision
+cd backend && . .venv/bin/activate
+alembic upgrade head
+alembic downgrade -1   # roll back one revision if needed
 ```
+
+## Rate data
+
+```bash
+python -m app.seed --admin you@example.com   # promote a user to admin
+python -m app.seed                           # reload rates from JSON (overwrites edits)
+```
+
+Admins can also edit rates in-app at `/admin/rates` without a deploy.
 
 ## Backups & restore (PostgreSQL)
 
 ```bash
-# Backup (schedule this, e.g. nightly cron)
-docker compose exec -T db pg_dump -U "$POSTGRES_USER" "$POSTGRES_DB" | gzip > backup-$(date +%F).sql.gz
+# Backup (schedule nightly via cron)
+pg_dump "$DATABASE_URL" | gzip > backup-$(date +%F).sql.gz
 
 # Restore into a fresh database
-gunzip -c backup-YYYY-MM-DD.sql.gz | docker compose exec -T db psql -U "$POSTGRES_USER" "$POSTGRES_DB"
+gunzip -c backup-YYYY-MM-DD.sql.gz | psql "$DATABASE_URL"
 ```
-
-The `pgdata` named volume holds the database files — include it in
-volume-level snapshots if your platform supports them.
 
 ## Scaling
 
-- **API**: stateless — run multiple replicas and/or raise `WEB_CONCURRENCY`.
-  Sessions are JWT cookies (no server affinity needed); refresh tokens live in
+- **API**: stateless — run more gunicorn workers (`-w`) and/or more hosts behind
+  the proxy. Sessions are JWT cookies (no server affinity); refresh tokens live in
   the shared DB.
-- **DB**: vertical scaling first; tune `DB_POOL_SIZE` so
-  `replicas × workers × pool_size` stays under the server's `max_connections`.
+- **DB**: vertical scaling first; keep `hosts × workers × DB_POOL_SIZE` under the
+  server's `max_connections`.
 
 ## Observability & health
 
 | Endpoint | Purpose |
 |----------|---------|
-| `GET /health` | Liveness (no DB). Wire to the container/orchestrator liveness probe. |
-| `GET /ready` | Readiness (pings DB, 503 if down). Use for the readiness probe / LB. |
+| `GET /health` | Liveness (no DB). Wire to your process-manager/uptime check. |
+| `GET /ready` | Readiness (pings DB, 503 if down). Use for load-balancer health checks. |
 | `GET /metrics` | Prometheus request counts + latency histograms. |
 
 - Logs are structured JSON with a `request_id`; the same ID is returned in the
@@ -109,11 +178,15 @@ volume-level snapshots if your platform supports them.
 ## Rollback
 
 ```bash
-# Redeploy a previous image/commit
+# Redeploy a previous commit
 git checkout <previous-sha>
-docker compose up --build -d
+# Backend: reinstall deps if changed, then restart the service
+cd backend && . .venv/bin/activate && pip install -r requirements.txt
+sudo systemctl restart construction-api
+# Frontend: rebuild and re-sync dist/
+cd ../frontend && npm ci && npm run build && rsync -a --delete dist/ /var/www/construction-planner/
 # If a migration must be undone:
-docker compose exec api alembic downgrade <revision>
+cd ../backend && alembic downgrade <revision>
 ```
 
 ## Production security checklist
@@ -121,6 +194,6 @@ docker compose exec api alembic downgrade <revision>
 - [ ] `ENVIRONMENT=production` and a strong unique `JWT_SECRET`.
 - [ ] HTTPS at the edge (required for `Secure` cookies off localhost).
 - [ ] `CORS_ORIGINS` lists only your real frontend origin(s).
-- [ ] Strong `POSTGRES_PASSWORD`; DB not exposed publicly.
+- [ ] Strong DB password; PostgreSQL not exposed publicly.
 - [ ] Backups scheduled and a restore tested.
-- [ ] `SENTRY_DSN` configured; `/health` + `/ready` wired to probes.
+- [ ] `SENTRY_DSN` configured; `/health` + `/ready` wired to health checks.

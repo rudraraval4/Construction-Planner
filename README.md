@@ -86,30 +86,20 @@ alembic upgrade head                              # apply migrations
 alembic revision --autogenerate -m "describe it"  # after changing models
 ```
 
-## Docker (full stack)
+## Deployment
 
-Runs Postgres + API + static frontend with one command.
-
-```bash
-cp .env.docker.example .env     # then set JWT_SECRET (openssl rand -hex 32)
-docker compose up --build
-```
-
-- App: http://localhost:8080 · API docs: http://localhost:8000/docs
-- The API container runs migrations and seeds rates (only when empty) on start.
-- `VITE_API_URL` / `VITE_SENTRY_DSN` are inlined into the frontend at **build**
-  time (Vite), so they're passed as build args in `docker-compose.yml`.
-
-## CI
-
-`.github/workflows/ci.yml` runs on every push/PR: backend (ruff, mypy, pytest),
-frontend (eslint, tsc, vitest, build), then builds both Docker images.
-
-## Operations
+The app is hosted directly (no containers): run the FastAPI backend with a
+uvicorn/gunicorn process behind a reverse proxy, and serve the built frontend
+(`frontend/dist/`) as static files.
 
 See [`docs/deployment.md`](docs/deployment.md) for the production runbook:
 configuration matrix, deploy steps, migrations, backups/restore, scaling,
 health/readiness probes, rollback, and a security checklist.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push/PR: backend (ruff, mypy, pytest)
+and frontend (eslint, tsc, vitest, build).
 
 ## Project Layout
 
