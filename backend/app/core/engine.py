@@ -9,6 +9,7 @@ Pipeline:
   6. Build cost summary (material/labor/overhead/contingency/GST)
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -79,6 +80,53 @@ KNOWN_PAINT = {"distemper", "emulsion", "premium_emulsion", "textured"}
 KNOWN_DOOR_WINDOW = {"flush_aluminium", "wood_upvc", "teak_upvc", "teak_aluminium"}
 KNOWN_CONCRETE = {"M15", "M20", "M25", "M30"}
 KNOWN_WALL = {"red_brick", "aac", "fly_ash"}
+
+
+def _add_mep(
+    add: Callable[..., None],
+    inp: EngineInputs,
+    rates: RateResolver,
+    bua_sqft: float,
+    *,
+    category: str,
+    tier: str,
+    lumpsum: float | None,
+    rate_code: str,
+    label: str,
+    note: str,
+) -> None:
+    """Add an MEP BOQ line.
+
+    Preset tiers cost per sqft of BUA. A "custom" tier is a single lump sum for
+    the whole project (quantity = 1). If a custom tier is selected without a
+    lump sum, fall back to the standard-tier rate and flag it.
+    """
+    if tier == "custom":
+        if lumpsum:
+            add(
+                category,
+                f"{label} — custom (lump sum for project)",
+                "lump sum",
+                1,
+                float(lumpsum),
+                note,
+            )
+            return
+        rate_code = rate_code.replace("_custom_", "_standard_")
+        inp.defaults_applied.append(
+            f"{category} tier is custom but no lump sum was supplied — "
+            "standard-tier rate applied"
+        )
+        tier = "standard"
+
+    add(
+        category,
+        f"{label} — {tier} tier (lump sum)",
+        "sqft",
+        bua_sqft,
+        rates.must(rate_code),
+        note,
+    )
 
 
 def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult:
@@ -207,111 +255,139 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
     add("Plaster", "External plaster (CM 1:4, 20 mm, 2 coats)", "sqm", plaster["external"], 340.0)
     add("Plaster", "Ceiling plaster (CM 1:3, 6 mm)", "sqm", plaster["ceiling"], 180.0)
 
-    # --- Flooring ---
-    flooring_is_custom = inp.flooring_type not in KNOWN_FLOORING
-    floor_rate = rates.get(f"flooring_{inp.flooring_type}") or rates.must("flooring_vitrified")
-    flr_sqft = fin.flooring_sqft(inp)
-    floor_note = "Includes adhesive, grout, skirting, labor"
-    if flooring_is_custom:
-        floor_note = (
-            f"Custom selection '{inp.flooring_type}' — using vitrified-tile fallback rate. "
-            "Adjust via Customize > Materials."
-        )
-        inp.defaults_applied.append(
-            f"Flooring '{inp.flooring_type}' is custom — fallback rate applied "
-            "(set actual rate in Customize)"
-        )
-    add(
-        "Flooring",
-        f"Flooring — {inp.flooring_type} (carpet area)",
-        "sqft",
-        flr_sqft,
-        floor_rate,
-        floor_note,
-    )
-
-    # --- Painting ---
-    paint_areas = fin.paint_areas_sqft(plaster)
-    paint_is_custom = inp.paint_type not in KNOWN_PAINT
-    paint_int_rate = rates.get(f"paint_{inp.paint_type}") or rates.must("paint_emulsion")
-    paint_note = "Primer + 2 coats"
-    if paint_is_custom:
-        paint_note = (
-            f"Custom paint '{inp.paint_type}' — using emulsion fallback rate. "
-            "Adjust via Customize > Materials."
-        )
-        inp.defaults_applied.append(
-            f"Paint '{inp.paint_type}' is custom — fallback rate applied "
-            "(set actual rate in Customize)"
-        )
-    add(
-        "Painting",
-        f"Internal paint — {inp.paint_type}",
-        "sqft",
-        paint_areas["internal"],
-        paint_int_rate,
-        paint_note,
-    )
-    add(
-        "Painting",
-        "External paint — weatherproof emulsion",
-        "sqft",
-        paint_areas["external"],
-        rates.must("paint_external_emulsion"),
-        "Primer + 2 coats weatherproof",
-    )
-
-    # --- Doors & Windows ---
-    doors = fin.doors_count(inp)
-    win_sqft = fin.windows_sqft(inp)
-    vents = fin.ventilators_count(inp)
-    add(
-        "Joinery",
-        "Main entrance door (premium hardwood)",
-        "nos",
-        doors["main"],
-        rates.must("door_main_each"),
-    )
-    dw_is_custom = inp.door_window_type not in KNOWN_DOOR_WINDOW
-    if dw_is_custom:
-        inp.defaults_applied.append(
-            f"Doors/Windows '{inp.door_window_type}' is custom — wood+UPVC fallback rate applied"
-        )
-    int_door_code = _door_rate_code(inp.door_window_type, "internal")
-    door_label = f"Internal doors ({inp.door_window_type})"
-    if dw_is_custom:
-        door_label += " — custom, fallback rate"
-    add("Joinery", door_label, "nos", doors["internal"], rates.must(int_door_code))
-    add(
-        "Joinery",
-        "Bathroom doors (PVC)",
-        "nos",
-        doors["bathroom"],
-        rates.must("door_bathroom_pvc_each"),
-    )
-    win_rate = rates.must(_window_code(inp.door_window_type))
-    add("Joinery", "Windows (with frame, glazing, grills)", "sqft", win_sqft, win_rate)
-    add("Joinery", "Ventilators (bath/kitchen)", "nos", vents, rates.must("ventilator_each"))
-
-    # --- MEP (lump sum per sqft BUA) ---
     bua_sqft = inp.total_bua_sqm * C.SQFT_PER_SQM
-    e_code = f"electrical_{inp.electrical_tier}_per_sqft_bua"
-    p_code = f"plumbing_{inp.plumbing_tier}_per_sqft_bua"
-    add(
-        "Electrical",
-        f"Electrical works — {inp.electrical_tier} tier (lump sum)",
-        "sqft",
+
+    # --- Finishes: flooring, painting, joinery ---
+    # A "custom" quality tier replaces every itemized finish line with a single
+    # engineer-supplied allowance (₹ per sqft of BUA).
+    if inp.quality_tier == "custom" and inp.custom_finishing_rate_per_sqft:
+        finish_rate = float(inp.custom_finishing_rate_per_sqft)
+        add(
+            "Finishes",
+            "Finishing allowance — custom (flooring, painting, doors & windows)",
+            "sqft",
+            round(bua_sqft, 2),
+            finish_rate,
+            "Lump-sum allowance replacing itemized flooring, painting and joinery",
+        )
+        inp.defaults_applied.append(
+            f"Quality tier is custom — finishing costed as an allowance of "
+            f"₹{finish_rate:g}/sqft (itemized flooring/painting/joinery omitted)"
+        )
+    else:
+        # --- Flooring ---
+        flooring_is_custom = inp.flooring_type not in KNOWN_FLOORING
+        floor_rate = rates.get(f"flooring_{inp.flooring_type}") or rates.must("flooring_vitrified")
+        flr_sqft = fin.flooring_sqft(inp)
+        floor_note = "Includes adhesive, grout, skirting, labor"
+        if flooring_is_custom:
+            floor_note = (
+                f"Custom selection '{inp.flooring_type}' — using vitrified-tile fallback rate. "
+                "Adjust via Customize > Materials."
+            )
+            inp.defaults_applied.append(
+                f"Flooring '{inp.flooring_type}' is custom — fallback rate applied "
+                "(set actual rate in Customize)"
+            )
+        add(
+            "Flooring",
+            f"Flooring — {inp.flooring_type} (carpet area)",
+            "sqft",
+            flr_sqft,
+            floor_rate,
+            floor_note,
+        )
+
+        # --- Painting ---
+        paint_areas = fin.paint_areas_sqft(plaster)
+        paint_is_custom = inp.paint_type not in KNOWN_PAINT
+        paint_int_rate = rates.get(f"paint_{inp.paint_type}") or rates.must("paint_emulsion")
+        paint_note = "Primer + 2 coats"
+        if paint_is_custom:
+            paint_note = (
+                f"Custom paint '{inp.paint_type}' — using emulsion fallback rate. "
+                "Adjust via Customize > Materials."
+            )
+            inp.defaults_applied.append(
+                f"Paint '{inp.paint_type}' is custom — fallback rate applied "
+                "(set actual rate in Customize)"
+            )
+        add(
+            "Painting",
+            f"Internal paint — {inp.paint_type}",
+            "sqft",
+            paint_areas["internal"],
+            paint_int_rate,
+            paint_note,
+        )
+        add(
+            "Painting",
+            "External paint — weatherproof emulsion",
+            "sqft",
+            paint_areas["external"],
+            rates.must("paint_external_emulsion"),
+            "Primer + 2 coats weatherproof",
+        )
+
+        # --- Doors & Windows ---
+        doors = fin.doors_count(inp)
+        win_sqft = fin.windows_sqft(inp)
+        vents = fin.ventilators_count(inp)
+        add(
+            "Joinery",
+            "Main entrance door (premium hardwood)",
+            "nos",
+            doors["main"],
+            rates.must("door_main_each"),
+        )
+        dw_is_custom = inp.door_window_type not in KNOWN_DOOR_WINDOW
+        if dw_is_custom:
+            inp.defaults_applied.append(
+                f"Doors/Windows '{inp.door_window_type}' is custom — "
+                "wood+UPVC fallback rate applied"
+            )
+        int_door_code = _door_rate_code(inp.door_window_type, "internal")
+        door_label = f"Internal doors ({inp.door_window_type})"
+        if dw_is_custom:
+            door_label += " — custom, fallback rate"
+        add("Joinery", door_label, "nos", doors["internal"], rates.must(int_door_code))
+        add(
+            "Joinery",
+            "Bathroom doors (PVC)",
+            "nos",
+            doors["bathroom"],
+            rates.must("door_bathroom_pvc_each"),
+        )
+        win_rate = rates.must(_window_code(inp.door_window_type))
+        add("Joinery", "Windows (with frame, glazing, grills)", "sqft", win_sqft, win_rate)
+        add("Joinery", "Ventilators (bath/kitchen)", "nos", vents, rates.must("ventilator_each"))
+
+    # --- MEP ---
+    # Preset tiers are costed per sqft of BUA; a "custom" tier is a single
+    # engineer-supplied lump sum for the whole project (quantity = 1).
+    _add_mep(
+        add,
+        inp,
+        rates,
         bua_sqft,
-        rates.must(e_code),
-        "Wiring, switches, fixtures, panel, earthing",
+        category="Electrical",
+        tier=inp.electrical_tier,
+        lumpsum=inp.custom_electrical_lumpsum,
+        rate_code=f"electrical_{inp.electrical_tier}_per_sqft_bua",
+        label="Electrical works",
+        note="Wiring, switches, fixtures, panel, earthing",
     )
-    add(
-        "Plumbing",
-        f"Plumbing works — {inp.plumbing_tier} tier (lump sum)",
-        "sqft",
+    _add_mep(
+        add,
+        inp,
+        rates,
         bua_sqft,
-        rates.must(p_code),
-        "Pipes, sanitaryware, fittings, water tank",
+        category="Plumbing",
+        tier=inp.plumbing_tier,
+        lumpsum=inp.custom_plumbing_lumpsum,
+        rate_code=f"plumbing_{inp.plumbing_tier}_per_sqft_bua",
+        label="Plumbing works",
+        note="Pipes, sanitaryware, fittings, water tank",
     )
 
     # ===== Materials with rates =====

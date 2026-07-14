@@ -46,6 +46,10 @@ export interface ProjectSpecs {
   custom_cement_bags_per_cum: number | null;
   custom_blocks_per_cum: number | null;
   custom_mortar_fraction: number | null;
+  // Used only when the matching tier is "custom".
+  custom_finishing_rate_per_sqft: number | null;
+  custom_electrical_lumpsum: number | null;
+  custom_plumbing_lumpsum: number | null;
 }
 
 export type ProjectCreate = Partial<

@@ -25,6 +25,10 @@ export const LIMITS = {
   custom_cement_bags_per_cum: { min: 0, max: 20 },
   custom_blocks_per_cum: { min: 0, max: 2000 },
   custom_mortar_fraction: { min: 0, max: 1 },
+  // Custom-tier rates
+  custom_finishing_rate_per_sqft: { min: 0, max: 100_000 },
+  custom_electrical_lumpsum: { min: 0, max: 1_000_000_000 },
+  custom_plumbing_lumpsum: { min: 0, max: 1_000_000_000 },
 } as const satisfies Record<string, Limit>;
 
 /** Human-readable range, e.g. "75–600 mm" — for field hints. */

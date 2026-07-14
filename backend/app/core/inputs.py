@@ -55,6 +55,11 @@ class EngineInputs:
     custom_blocks_per_cum: float | None
     custom_mortar_fraction: float | None
 
+    # Custom-tier rates (used only when the matching tier == "custom")
+    custom_finishing_rate_per_sqft: float | None
+    custom_electrical_lumpsum: float | None
+    custom_plumbing_lumpsum: float | None
+
     # Defaults that were applied (for surfacing in the report)
     defaults_applied: list[str]
 
@@ -181,31 +186,37 @@ def build_inputs(project: Project, specs: ProjectSpecs | None) -> EngineInputs:
 
     # ---- Finishes ----
     quality_tier = _s(s.quality_tier if s else None, "standard", "quality standard", applied)
+    # "custom" has no preset finish defaults; fall back to standard for the
+    # underlying types (the engine replaces these lines with a lump-sum allowance).
+    default_tier = quality_tier if quality_tier in C.QUALITY_TIER_FLOOR_DEFAULT else "standard"
     flooring_type = _s(
         s.flooring_type if s else None,
-        C.QUALITY_TIER_FLOOR_DEFAULT[quality_tier],
-        f"flooring {C.QUALITY_TIER_FLOOR_DEFAULT[quality_tier]}",
+        C.QUALITY_TIER_FLOOR_DEFAULT[default_tier],
+        f"flooring {C.QUALITY_TIER_FLOOR_DEFAULT[default_tier]}",
         applied,
     )
     door_window_type = _s(
         s.door_window_type if s else None,
-        C.QUALITY_TIER_DOORS_DEFAULT[quality_tier],
-        f"doors {C.QUALITY_TIER_DOORS_DEFAULT[quality_tier]}",
+        C.QUALITY_TIER_DOORS_DEFAULT[default_tier],
+        f"doors {C.QUALITY_TIER_DOORS_DEFAULT[default_tier]}",
         applied,
     )
     paint_type = _s(
         s.paint_type if s else None,
-        C.QUALITY_TIER_PAINT_DEFAULT[quality_tier],
-        f"paint {C.QUALITY_TIER_PAINT_DEFAULT[quality_tier]}",
+        C.QUALITY_TIER_PAINT_DEFAULT[default_tier],
+        f"paint {C.QUALITY_TIER_PAINT_DEFAULT[default_tier]}",
         applied,
     )
 
     # ---- MEP ----
+    # A custom quality tier must not cascade into the MEP tiers (there'd be no
+    # preset rate); those default to standard unless explicitly set.
+    mep_default = quality_tier if quality_tier != "custom" else "standard"
     electrical_tier = _s(
-        s.electrical_tier if s else None, quality_tier, f"electrical {quality_tier}", applied
+        s.electrical_tier if s else None, mep_default, f"electrical {mep_default}", applied
     )
     plumbing_tier = _s(
-        s.plumbing_tier if s else None, quality_tier, f"plumbing {quality_tier}", applied
+        s.plumbing_tier if s else None, mep_default, f"plumbing {mep_default}", applied
     )
 
     return EngineInputs(
@@ -238,5 +249,10 @@ def build_inputs(project: Project, specs: ProjectSpecs | None) -> EngineInputs:
         custom_cement_bags_per_cum=getattr(s, "custom_cement_bags_per_cum", None) if s else None,
         custom_blocks_per_cum=getattr(s, "custom_blocks_per_cum", None) if s else None,
         custom_mortar_fraction=getattr(s, "custom_mortar_fraction", None) if s else None,
+        custom_finishing_rate_per_sqft=(
+            getattr(s, "custom_finishing_rate_per_sqft", None) if s else None
+        ),
+        custom_electrical_lumpsum=getattr(s, "custom_electrical_lumpsum", None) if s else None,
+        custom_plumbing_lumpsum=getattr(s, "custom_plumbing_lumpsum", None) if s else None,
         defaults_applied=applied,
     )
