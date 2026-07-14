@@ -20,6 +20,37 @@ describe("getApiErrorMessage", () => {
     expect(getApiErrorMessage(err)).toBe("value is not a valid email address");
   });
 
+  it("names the offending field from the validation `loc`", () => {
+    const err = axiosErrorWith({
+      detail: [
+        {
+          loc: ["body", "specs", "wall_thickness_external_mm"],
+          msg: "Input should be less than or equal to 600",
+        },
+      ],
+    });
+    expect(getApiErrorMessage(err)).toBe(
+      "External wall thickness (mm): Input should be less than or equal to 600",
+    );
+  });
+
+  it("humanizes unknown field names as a fallback", () => {
+    const err = axiosErrorWith({
+      detail: [{ loc: ["body", "some_new_field"], msg: "bad value" }],
+    });
+    expect(getApiErrorMessage(err)).toBe("Some new field: bad value");
+  });
+
+  it("joins multiple validation errors", () => {
+    const err = axiosErrorWith({
+      detail: [
+        { loc: ["body", "plot_length_ft"], msg: "too big" },
+        { loc: ["body", "floors"], msg: "too many" },
+      ],
+    });
+    expect(getApiErrorMessage(err)).toBe("Plot length (ft): too big; Total floors: too many");
+  });
+
   it("falls back to the provided message for a non-axios error", () => {
     expect(getApiErrorMessage(new Error("boom"), "fallback")).toBe("boom");
   });

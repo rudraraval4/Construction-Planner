@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Field, NumberInput } from "@/components/forms/Field";
+import { LIMITS } from "@/lib/fieldLimits";
 
 export interface AdvancedParamsValues {
   custom_cement_bags_per_cum?: number | null;
@@ -97,6 +98,7 @@ export default function AdvancedParamsModal({
                   onChange={setCement}
                   suffix="bags"
                   placeholder="e.g., 10"
+                  {...LIMITS.custom_cement_bags_per_cum}
                 />
               </Field>
             </section>
@@ -118,6 +120,7 @@ export default function AdvancedParamsModal({
                     onChange={setBlocks}
                     suffix="nos"
                     placeholder="e.g., 140"
+                    {...LIMITS.custom_blocks_per_cum}
                   />
                 </Field>
                 <Field label="Mortar fraction" hint="Brick≈0.25, blocks≈0.10–0.15" optional>
@@ -126,6 +129,8 @@ export default function AdvancedParamsModal({
                     onChange={setMortar}
                     suffix="ratio"
                     placeholder="e.g., 0.15"
+                    step="0.01"
+                    {...LIMITS.custom_mortar_fraction}
                   />
                 </Field>
               </div>

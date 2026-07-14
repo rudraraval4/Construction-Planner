@@ -1,4 +1,5 @@
 import { Field, NumberInput, RadioGroup, Select, TextInput } from "@/components/forms/Field";
+import { LIMITS, rangeHint } from "@/lib/fieldLimits";
 import type { Project } from "@/types";
 
 export interface BasicsData {
@@ -149,24 +150,27 @@ export default function BasicsStep({ data, onChange }: Props) {
       <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
         <p className="mb-3 text-sm font-medium text-slate-700">Plot Dimensions</p>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Length" optional>
+          <Field label="Length" optional hint={rangeHint(LIMITS.plot_length_ft, "ft")}>
             <NumberInput
               value={data.plot_length_ft}
               suffix="ft"
+              {...LIMITS.plot_length_ft}
               onChange={(v) => onPlotChange(v, data.plot_width_ft)}
             />
           </Field>
-          <Field label="Width" optional>
+          <Field label="Width" optional hint={rangeHint(LIMITS.plot_width_ft, "ft")}>
             <NumberInput
               value={data.plot_width_ft}
               suffix="ft"
+              {...LIMITS.plot_width_ft}
               onChange={(v) => onPlotChange(data.plot_length_ft, v)}
             />
           </Field>
-          <Field label="Plot Area" optional hint="Auto-calculated">
+          <Field label="Plot Area" optional hint="Auto-calculated (length × width)">
             <NumberInput
               value={data.plot_area_sqft}
               suffix="sqft"
+              {...LIMITS.plot_area_sqft}
               onChange={(v) => onChange({ plot_area_sqft: v })}
             />
           </Field>
@@ -176,13 +180,14 @@ export default function BasicsStep({ data, onChange }: Props) {
       <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
         <p className="mb-3 text-sm font-medium text-slate-700">Floors & Built-up Area</p>
         <div className="grid gap-4 sm:grid-cols-3">
-          <Field label="Total Floors" optional hint="Ground + upper floors">
-            <NumberInput value={data.floors} onChange={onFloorsChange} min={1} max={50} />
+          <Field label="Total Floors" optional hint="Ground + upper floors (1–50)">
+            <NumberInput value={data.floors} onChange={onFloorsChange} {...LIMITS.floors} />
           </Field>
           <Field label="BUA per Floor" optional>
             <NumberInput
               value={data.bua_per_floor_sqft}
               suffix="sqft"
+              {...LIMITS.bua_per_floor_sqft}
               onChange={onBuaPerFloorChange}
             />
           </Field>
@@ -190,6 +195,7 @@ export default function BasicsStep({ data, onChange }: Props) {
             <NumberInput
               value={data.total_bua_sqft}
               suffix="sqft"
+              {...LIMITS.total_bua_sqft}
               onChange={(v) => onChange({ total_bua_sqft: v })}
             />
           </Field>
