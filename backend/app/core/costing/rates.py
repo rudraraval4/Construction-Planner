@@ -123,10 +123,10 @@ class RateResolver:
                 {
                     "code": code,
                     "bucket": bucket,
-                    "description": info.get("description", code)
+                    "description": (info.get("description") or code)
                     if isinstance(info, dict)
                     else code,
-                    "unit": info.get("unit", "") if isinstance(info, dict) else "",
+                    "unit": (info.get("unit") or "") if isinstance(info, dict) else "",
                     "default_rate": float(info["rate"]) if isinstance(info, dict) else float(info),
                     "effective_rate": rate,
                     "is_overridden": code in self.overrides,
