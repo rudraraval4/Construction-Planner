@@ -270,53 +270,80 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
               <p className="mb-2 text-xs font-semibold text-brand-900">
                 Add custom item under {BUCKET_LABELS[activeBucket]}
               </p>
+              <div className="mb-1 hidden grid-cols-12 gap-2 px-1 text-[10px] font-medium uppercase tracking-wide text-slate-500 sm:grid">
+                <span className="col-span-5">Description</span>
+                <span className="col-span-2">Unit</span>
+                <span className="col-span-2 text-right">Quantity</span>
+                <span className="col-span-2 text-right">Rate (₹ per unit)</span>
+                <span className="col-span-1" />
+              </div>
               <div className="grid grid-cols-12 gap-2">
-                <input
-                  required
-                  value={addDraft.description}
-                  onChange={(e) => setAddDraft({ ...addDraft, description: e.target.value })}
-                  placeholder="Description (e.g., Imported Italian marble)"
-                  className="col-span-12 rounded-md border border-slate-300 px-2 py-1.5 text-sm sm:col-span-5"
-                />
-                <select
-                  value={addDraft.unit}
-                  onChange={(e) => setAddDraft({ ...addDraft, unit: e.target.value })}
-                  className="col-span-3 rounded-md border border-slate-300 px-2 py-1.5 text-sm sm:col-span-2"
-                >
-                  {UNITS.map((u) => (
-                    <option key={u}>{u}</option>
-                  ))}
-                </select>
-                <input
-                  required
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={addDraft.quantity}
-                  onChange={(e) => setAddDraft({ ...addDraft, quantity: Number(e.target.value) })}
-                  placeholder="Qty"
-                  className="col-span-3 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm tabular-nums sm:col-span-2"
-                />
-                <input
-                  required
-                  type="number"
-                  step="any"
-                  min="0"
-                  value={addDraft.rate}
-                  onChange={(e) => setAddDraft({ ...addDraft, rate: Number(e.target.value) })}
-                  placeholder="Rate ₹"
-                  className="col-span-3 rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm tabular-nums sm:col-span-2"
-                />
+                <label className="col-span-12 sm:col-span-5">
+                  <span className="mb-0.5 block text-[10px] font-medium uppercase tracking-wide text-slate-500 sm:hidden">
+                    Description
+                  </span>
+                  <input
+                    required
+                    value={addDraft.description}
+                    onChange={(e) => setAddDraft({ ...addDraft, description: e.target.value })}
+                    placeholder="Description (e.g., Imported Italian marble)"
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  />
+                </label>
+                <label className="col-span-3 sm:col-span-2">
+                  <span className="mb-0.5 block text-[10px] font-medium uppercase tracking-wide text-slate-500 sm:hidden">
+                    Unit
+                  </span>
+                  <select
+                    value={addDraft.unit}
+                    onChange={(e) => setAddDraft({ ...addDraft, unit: e.target.value })}
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+                  >
+                    {UNITS.map((u) => (
+                      <option key={u}>{u}</option>
+                    ))}
+                  </select>
+                </label>
+                <label className="col-span-3 sm:col-span-2">
+                  <span className="mb-0.5 block text-[10px] font-medium uppercase tracking-wide text-slate-500 sm:hidden">
+                    Quantity
+                  </span>
+                  <input
+                    required
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={addDraft.quantity}
+                    onChange={(e) => setAddDraft({ ...addDraft, quantity: Number(e.target.value) })}
+                    placeholder="Qty"
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm tabular-nums"
+                  />
+                </label>
+                <label className="col-span-3 sm:col-span-2">
+                  <span className="mb-0.5 block text-[10px] font-medium uppercase tracking-wide text-slate-500 sm:hidden">
+                    Rate (₹ per unit)
+                  </span>
+                  <input
+                    required
+                    type="number"
+                    step="any"
+                    min="0"
+                    value={addDraft.rate}
+                    onChange={(e) => setAddDraft({ ...addDraft, rate: Number(e.target.value) })}
+                    placeholder="Rate ₹"
+                    className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-right text-sm tabular-nums"
+                  />
+                </label>
                 <button
                   type="submit"
                   disabled={addBusy || !addDraft.description.trim()}
-                  className="col-span-3 rounded-md bg-brand-600 px-2 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 sm:col-span-1"
+                  className="col-span-3 self-end rounded-md bg-brand-600 px-2 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 sm:col-span-1"
                 >
                   {addBusy ? "…" : "Add"}
                 </button>
               </div>
               <p className="mt-2 text-xs text-slate-500">
-                Amount: ₹
+                Amount ({addDraft.quantity || 0} {addDraft.unit} × ₹{addDraft.rate || 0}): ₹
                 {((addDraft.quantity || 0) * (addDraft.rate || 0)).toLocaleString("en-IN", {
                   maximumFractionDigits: 0,
                 })}
@@ -511,12 +538,16 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
                                       setDrafts({ ...drafts, [r.code]: e.target.value })
                                     }
                                     placeholder="—"
-                                    className={`w-full rounded-md border px-3 py-1.5 pl-6 text-right text-sm tabular-nums ${
+                                    title={`Enter your rate in ₹ per ${r.unit}`}
+                                    className={`w-full rounded-md border py-1.5 pl-6 pr-12 text-right text-sm tabular-nums ${
                                       isOverridden
                                         ? "border-brand-500 bg-brand-50 text-brand-900"
                                         : "border-slate-300"
                                     }`}
                                   />
+                                  <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+                                    /{r.unit}
+                                  </span>
                                 </div>
                                 {isOverridden && (
                                   <button
