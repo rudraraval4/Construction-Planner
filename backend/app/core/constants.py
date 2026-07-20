@@ -16,6 +16,26 @@ CONCRETE_MIX = {
     "M30": {"cement_bags": 9.50, "sand_cum": 0.39, "agg_cum": 0.78},
 }
 
+def concrete_mix(grade: str, custom_cement_bags_per_cum: float | None = None) -> dict:
+    """Effective mix (cement bags + sand + aggregate per cum) for a grade.
+
+    Known grades use their `CONCRETE_MIX` row. For a genuinely custom grade
+    (e.g. M40) with an engineer-supplied cement-bags figure, scale the M20
+    baseline so sand/aggregate stay coherent (more cement → proportionally less
+    sand). Shared by the material take-off and the RCC rate build-up so both
+    reflect the same mix.
+    """
+    base = CONCRETE_MIX.get(grade) or CONCRETE_MIX["M20"]
+    if custom_cement_bags_per_cum and grade not in CONCRETE_MIX:
+        scale = custom_cement_bags_per_cum / base["cement_bags"]
+        return {
+            "cement_bags": custom_cement_bags_per_cum,
+            "sand_cum": base["sand_cum"] / max(scale, 0.5),
+            "agg_cum": base["agg_cum"],
+        }
+    return base
+
+
 # Cement bags (50 kg) + sand (cum) per cum of MORTAR
 MORTAR_MIX = {
     "1:3": {"cement_bags": 8.6, "sand_cum": 1.0},  # ceiling plaster

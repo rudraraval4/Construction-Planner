@@ -73,10 +73,13 @@ def pcc_rate(rates: RateResolver) -> RateParts:
     return _concrete_rate(rates, C.CONCRETE_MIX["M10"], "pcc_per_cum", formwork=False)
 
 
-def rcc_rate(rates: RateResolver, grade: str) -> RateParts:
+def rcc_rate(
+    rates: RateResolver, grade: str, custom_cement_bags_per_cum: float | None = None
+) -> RateParts:
     """Reinforced cement concrete, per cum — site-mix + formwork. Excludes steel
-    (a separate BOQ line) so material overrides don't double-count."""
-    mix = C.CONCRETE_MIX.get(grade) or C.CONCRETE_MIX["M20"]
+    (a separate BOQ line) so material overrides don't double-count. For a custom
+    grade, an engineer-supplied cement-bags/cum scales the mix (and hence cost)."""
+    mix = C.concrete_mix(grade, custom_cement_bags_per_cum)
     return _concrete_rate(rates, mix, "rcc_concreting_per_cum", formwork=True)
 
 

@@ -159,6 +159,18 @@ def test_material_and_labor_overrides_change_total(code):
     assert bumped > base
 
 
+def test_custom_grade_cement_bags_drive_cost():
+    """A custom concrete grade's cement-bags/cum must move the total (it feeds
+    the RCC rate build-up, not just the material take-off)."""
+    lean = calculate(
+        _project(), _specs(concrete_grade="M40", custom_cement_bags_per_cum=5.0)
+    ).cost_summary["total_cost"]
+    rich = calculate(
+        _project(), _specs(concrete_grade="M40", custom_cement_bags_per_cum=12.0)
+    ).cost_summary["total_cost"]
+    assert rich > lean
+
+
 def test_absent_override_code_does_not_crash():
     """An override for a code the engine never uses is harmless."""
     import json

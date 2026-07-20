@@ -200,16 +200,19 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
     if inp.concrete_grade not in KNOWN_CONCRETE:
         if inp.custom_cement_bags_per_cum:
             inp.defaults_applied.append(
-                f"Concrete grade '{inp.concrete_grade}' is custom — using your "
-                f"{inp.custom_cement_bags_per_cum} cement bags/cum for material aggregation. "
-                "Set the per-cum rate in Customize."
+                f"Concrete grade '{inp.concrete_grade}' is custom — costed from your "
+                f"{inp.custom_cement_bags_per_cum} cement bags/cum plus sand & aggregate. "
+                "Adjust cement/sand/aggregate under Customize → Materials."
             )
         else:
             inp.defaults_applied.append(
-                f"Concrete grade '{inp.concrete_grade}' is custom — using M20 mix proportions "
-                "(supply cement bags/cum in Structure step for accurate material counts)"
+                f"Concrete grade '{inp.concrete_grade}' is custom — using M20 mix proportions. "
+                "Enter cement bags/cum in the Structure step, and set cement/sand/aggregate "
+                "rates under Customize → Materials."
             )
-    rcc_parts = bu.rcc_rate(rates, inp.concrete_grade)  # site-mix, per cum
+    rcc_parts = bu.rcc_rate(
+        rates, inp.concrete_grade, inp.custom_cement_bags_per_cum
+    )  # site-mix, per cum
     g = inp.concrete_grade
     add("Concrete", f"RCC {g} footings", "cum", rcc["footing"], 0, split=rcc_parts)
     add("Concrete", f"RCC {g} columns", "cum", rcc["column"], 0, split=rcc_parts)
