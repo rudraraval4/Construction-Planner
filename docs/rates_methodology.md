@@ -5,7 +5,7 @@
 For any item lookup, the engine tries in order:
 
 1. **Per-project override** — engineer enters actual quoted rate
-2. **City rate** — from seed data (Mumbai, Delhi, Bangalore, Hyderabad, Pune in MVP)
+2. **City rate** — from seed data (Mumbai, Delhi, Bangalore, Hyderabad, Pune, Ahmedabad, Vadodara, Bhavnagar)
 3. **State rate** — averaged state PWD SOR
 4. **Pan-India default** — always present, derived from CPWD DSR + market escalation
 

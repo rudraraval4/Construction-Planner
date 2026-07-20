@@ -14,7 +14,10 @@ PROJECT = {
 
 def test_seed_populated_rates(admin_headers, client: TestClient):
     rates = client.get("/admin/rates", headers=admin_headers).json()
-    assert len(rates) == 100  # 46 pan-India + 54 city
+    # 46 pan-India defaults plus per-city overrides; grows as cities are added.
+    assert len(rates) >= 100
+    assert any(r["scope"] == "pan" for r in rates)
+    assert any(r["scope"] == "city" for r in rates)
 
 
 def test_non_admin_is_forbidden(client: TestClient, auth_headers):
