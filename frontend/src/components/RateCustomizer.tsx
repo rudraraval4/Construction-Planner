@@ -197,6 +197,8 @@ export default function RateCustomizer({ projectId, open, onClose, onSaved }: Pr
             <h2 className="text-lg font-semibold text-slate-900">Customize</h2>
             <p className="text-xs text-slate-500">
               Override default rates or add your own items under each category.
+              Material and Labor rates feed the structural cost build-up; finishes
+              &amp; MEP are edited under Composite (₹/sqft) and Fixed items.
             </p>
           </div>
           <button

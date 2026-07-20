@@ -14,7 +14,9 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from app.core import constants as C
+from app.core.costing import rate_buildup as bu
 from app.core.costing.materials import aggregate_materials
+from app.core.costing.rate_buildup import RateParts
 from app.core.costing.rates import RateResolver
 from app.core.inputs import EngineInputs, build_inputs
 from app.core.quantities import finishes as fin
@@ -151,11 +153,26 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
     # ===== Build BOQ =====
     boq: list[BOQRow] = []
     seq = 0
+    # Cost-stack accumulators. Built-up lines contribute a real material/labor/
+    # equipment split; composite lines (finishes/MEP/joinery) accumulate as one
+    # bucket apportioned later via C.COMPOSITE_SPLIT.
+    mat_total = 0.0
+    lab_total = 0.0
+    equip_total = 0.0
+    composite_total = 0.0
 
-    def add(cat, desc, unit, qty, rate, notes=None):
-        nonlocal seq
+    def add(cat, desc, unit, qty, rate, notes=None, split: RateParts | None = None):
+        nonlocal seq, mat_total, lab_total, equip_total, composite_total
         seq += 1
+        if split is not None:
+            rate = split.total
         amt = round(qty * rate, 2)
+        if split is not None:
+            mat_total += qty * split.material
+            lab_total += qty * split.labor
+            equip_total += qty * split.equipment
+        else:
+            composite_total += amt
         boq.append(BOQRow(seq, cat, desc, unit, round(qty, 2), round(rate, 2), amt, notes))
 
     # --- Earthwork ---
@@ -164,12 +181,20 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
         "Excavation in ordinary soil for foundations",
         "cum",
         excav,
-        180.0,
+        0,
         "Includes lift up to 1.5m and disposal within 50m",
+        split=bu.excavation_rate(rates),
     )
 
     # --- PCC ---
-    add("Concrete", "PCC M10 (1:3:6) under footings and plinth beams", "cum", pcc, 4500.0)
+    add(
+        "Concrete",
+        "PCC M10 (1:3:6) under footings and plinth beams",
+        "cum",
+        pcc,
+        0,
+        split=bu.pcc_rate(rates),
+    )
 
     # --- RCC by element (rate from materials + labor — using ready-mix benchmark) ---
     if inp.concrete_grade not in KNOWN_CONCRETE:
@@ -184,22 +209,23 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
                 f"Concrete grade '{inp.concrete_grade}' is custom — using M20 mix proportions "
                 "(supply cement bags/cum in Structure step for accurate material counts)"
             )
-    rcc_rate = rates.get(f"rmc_{inp.concrete_grade.lower()}_cum") or 6000.0
-    add("Concrete", f"RCC {inp.concrete_grade} footings", "cum", rcc["footing"], rcc_rate)
-    add("Concrete", f"RCC {inp.concrete_grade} columns", "cum", rcc["column"], rcc_rate)
-    add("Concrete", f"RCC {inp.concrete_grade} beams", "cum", rcc["beam"], rcc_rate)
-    add("Concrete", f"RCC {inp.concrete_grade} slabs", "cum", rcc["slab"], rcc_rate)
-    add("Concrete", f"RCC {inp.concrete_grade} staircase", "cum", rcc["staircase"], rcc_rate)
-    add("Concrete", f"RCC {inp.concrete_grade} lintels/sunshades", "cum", rcc["lintel"], rcc_rate)
+    rcc_parts = bu.rcc_rate(rates, inp.concrete_grade)  # site-mix, per cum
+    g = inp.concrete_grade
+    add("Concrete", f"RCC {g} footings", "cum", rcc["footing"], 0, split=rcc_parts)
+    add("Concrete", f"RCC {g} columns", "cum", rcc["column"], 0, split=rcc_parts)
+    add("Concrete", f"RCC {g} beams", "cum", rcc["beam"], 0, split=rcc_parts)
+    add("Concrete", f"RCC {g} slabs", "cum", rcc["slab"], 0, split=rcc_parts)
+    add("Concrete", f"RCC {g} staircase", "cum", rcc["staircase"], 0, split=rcc_parts)
+    add("Concrete", f"RCC {g} lintels/sunshades", "cum", rcc["lintel"], 0, split=rcc_parts)
 
     # --- Steel ---
-    steel_rate = rates.must("steel_tmt_fe500_kg")
     add(
         "Reinforcement",
         f"TMT {inp.steel_grade} steel — bending, cutting, tying",
         "kg",
         matls["steel_kg"],
-        steel_rate,
+        0,
+        split=bu.steel_rate(rates),
     )
 
     # --- Brickwork ---
@@ -219,41 +245,51 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
                 f"Wall material '{inp.wall_material}' is custom — using red-brick density "
                 "(supply blocks/cum in Structure step for accurate material counts)"
             )
+    masonry_parts = bu.masonry_rate(rates, inp.wall_material)
     if inp.wall_material == "aac":
-        aac_rate = rates.must("brick_aac_cum")
         add(
             "Masonry",
             "AAC block masonry (external + internal)",
             "cum",
             bricks["total"],
-            aac_rate + 1200,
-            "Includes labor",
+            0,
+            "Includes thin-bed adhesive + labor",
+            split=masonry_parts,
         )
     elif inp.wall_material == "fly_ash":
-        fa_rate = rates.get("brick_fly_ash_per_1000") or rates.must("brick_red_per_1000")
         add(
             "Masonry",
             "Fly ash brick masonry (external + internal)",
             "cum",
             bricks["total"],
-            (fa_rate / 1000) * C.BRICKS_PER_CUM + 2200,
+            0,
             "Includes mortar + labor",
+            split=masonry_parts,
         )
     else:
-        red_rate = rates.must("brick_red_per_1000")
         add(
             "Masonry",
             "Red brick masonry (external + internal)",
             "cum",
             bricks["total"],
-            (red_rate / 1000) * C.BRICKS_PER_CUM + 2400,
+            0,
             "Includes CM 1:6 mortar + labor",
+            split=masonry_parts,
         )
 
     # --- Plaster ---
-    add("Plaster", "Internal plaster (CM 1:4, 12 mm)", "sqm", plaster["internal"], 220.0)
-    add("Plaster", "External plaster (CM 1:4, 20 mm, 2 coats)", "sqm", plaster["external"], 340.0)
-    add("Plaster", "Ceiling plaster (CM 1:3, 6 mm)", "sqm", plaster["ceiling"], 180.0)
+    add(
+        "Plaster", "Internal plaster (CM 1:4, 12 mm)", "sqm", plaster["internal"], 0,
+        split=bu.plaster_rate(rates, "internal"),
+    )
+    add(
+        "Plaster", "External plaster (CM 1:4, 20 mm, 2 coats)", "sqm", plaster["external"], 0,
+        split=bu.plaster_rate(rates, "external"),
+    )
+    add(
+        "Plaster", "Ceiling plaster (CM 1:3, 6 mm)", "sqm", plaster["ceiling"], 0,
+        split=bu.plaster_rate(rates, "ceiling"),
+    )
 
     bua_sqft = inp.total_bua_sqm * C.SQFT_PER_SQM
 
@@ -423,10 +459,12 @@ def calculate(project: Project, specs: ProjectSpecs | None) -> CalculationResult
     gst = round(pre_tax * C.GST_PCT / 100, 2)
     total = pre_tax + gst
 
-    # Rough split: materials ≈ 55%, labor ≈ 35%, equipment ≈ 10% of direct
-    material_cost = round(direct * 0.55, 2)
-    labor_cost = round(direct * 0.35, 2)
-    equipment_cost = round(direct * 0.10, 2)
+    # Honest cost-stack split: built-up lines contribute their real material/
+    # labor/equipment; composite lines (finishes/MEP/joinery) are apportioned
+    # via C.COMPOSITE_SPLIT.
+    material_cost = round(mat_total + composite_total * C.COMPOSITE_SPLIT["material"], 2)
+    labor_cost = round(lab_total + composite_total * C.COMPOSITE_SPLIT["labor"], 2)
+    equipment_cost = round(equip_total + composite_total * C.COMPOSITE_SPLIT["equipment"], 2)
 
     bua_sqft_total = inp.total_bua_sqm * C.SQFT_PER_SQM
     cost_per_sqft = round(total / bua_sqft_total, 2) if bua_sqft_total else 0.0

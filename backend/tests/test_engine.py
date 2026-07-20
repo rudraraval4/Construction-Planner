@@ -39,9 +39,9 @@ def test_golden_total_for_known_aac_project():
     """Locks the full output for AAC, M25, 2 floors, 2000 sqft, Pune."""
     result = calculate(_project(), _specs())
     cs = result.cost_summary
-    assert cs["total_cost"] == pytest.approx(3945280.56)
-    assert cs["subtotal"] == pytest.approx(2698513.4)
-    assert cs["cost_per_sqft"] == pytest.approx(1972.64)
+    assert cs["total_cost"] == pytest.approx(4475061.8)
+    assert cs["subtotal"] == pytest.approx(3060875.91)
+    assert cs["cost_per_sqft"] == pytest.approx(2237.53)
     assert cs["rate_source"] == "city:Pune"
     assert len(result.boq) == 23
 
@@ -142,3 +142,26 @@ def test_higher_quality_tier_costs_more():
     basic = calculate(_project(), _specs(quality_tier="basic")).cost_summary["total_cost"]
     luxury = calculate(_project(), _specs(quality_tier="luxury")).cost_summary["total_cost"]
     assert luxury > basic
+
+
+@pytest.mark.parametrize(
+    "code",
+    ["cement_opc_53_bag", "sand_river_cum", "steel_tmt_fe500_kg", "mason_skilled_day"],
+)
+def test_material_and_labor_overrides_change_total(code):
+    """Regression: a rate override in Customize must move the headline total
+    (the rate build-up feeds material AND labor rates into the BOQ)."""
+    import json
+
+    base = calculate(_project(), _specs()).cost_summary["total_cost"]
+    p = _project(rate_overrides=json.dumps({code: 999_999.0}))
+    bumped = calculate(p, _specs()).cost_summary["total_cost"]
+    assert bumped > base
+
+
+def test_absent_override_code_does_not_crash():
+    """An override for a code the engine never uses is harmless."""
+    import json
+
+    p = _project(rate_overrides=json.dumps({"not_a_real_code": 123.0}))
+    assert calculate(p, _specs()).cost_summary["total_cost"] > 0

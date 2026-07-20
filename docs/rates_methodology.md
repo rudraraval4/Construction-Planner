@@ -38,6 +38,46 @@ If user enters a city not in the database, the report displays a notice:
 | Skilled mason | day | 900–1,200 |
 | Helper | day | 600–800 |
 
+## Rate Build-up (Analysis of Rates)
+
+Grey-structure BOQ lines are **not** priced from a single composite figure. Each
+unit rate is built up from its constituents so that a material *or* labor
+override in Customize flows into the headline total:
+
+```
+unit rate = Σ(material qty per unit × material rate)   ← from the resolver
+          + Σ(labor man-days per unit × day-rate)      ← from the resolver
+          + sundries/wastage % (+ fixed allowances)
+```
+
+Built up this way (see `app/core/costing/rate_buildup.py`):
+
+| BOQ line | Basis |
+|----------|-------|
+| Excavation | helper labor + machine allowance |
+| PCC (M10) | M10 mix (cement/sand/aggregate) + labor |
+| RCC | **site-mix**: grade mix (cement/sand/aggregate) + concreting + formwork labor + shuttering ply; **steel is a separate line** to avoid double-counting |
+| Steel | TMT rate + bar-bending labor + binding wire |
+| Masonry | bricks/AAC blocks + CM 1:6 mortar (or AAC adhesive) + mason/helper labor |
+| Plaster | CM 1:4 / 1:3 mortar + mason/helper labor |
+
+**Finishes (flooring, paint, joinery) and MEP stay composite** — they have no
+modeled material take-off; their per-unit/per-sqft rates are overridden directly
+via the *Composite (₹/sqft)* and *Fixed items* tabs.
+
+Because build-up reuses the same material quantities as the **Material
+Requirements** take-off, the BOQ and the take-off are now consistent. The take-off
+remains informational and is never added into the cost total.
+
+### Productivity coefficients (calibration surface)
+
+Labor man-days per unit and the sundry/allowance figures live in
+`app/core/constants.py` (`LABOR_COEFF`, `SUNDRY_PCT`, `FORMWORK_PLY_PER_CUM_RCC`,
+`EXCAVATION_MACHINE_PER_CUM`, `AAC_ADHESIVE_PER_CUM`, `BINDING_WIRE_PCT`). Defaults
+follow the CPWD DSR "analysis of rates" tradition and are the main lever on total
+accuracy — calibrate against local quotes. The cost-stack split
+(material/labor/equipment) is derived from these build-ups, not a fixed ratio.
+
 ## Refresh
 
 Phase 2 will add an admin panel for CSV bulk update of the `rates` table. Each rate row carries `effective_from`/`effective_to` for historical tracking.
