@@ -29,25 +29,46 @@ export function TextInput(props: InputProps) {
   return <input {...props} className={`${inputBase} ${props.className ?? ""}`} />;
 }
 
-interface NumberInputProps extends Omit<InputProps, "onChange" | "value" | "type"> {
+interface NumberInputProps
+  extends Omit<InputProps, "onChange" | "value" | "type" | "min" | "max"> {
   value: number | null | undefined;
   onChange: (v: number | null) => void;
   suffix?: string;
+  min?: number;
+  max?: number;
 }
-export function NumberInput({ value, onChange, suffix, ...rest }: NumberInputProps) {
+export function NumberInput({ value, onChange, suffix, min, max, ...rest }: NumberInputProps) {
+  // Surface out-of-range values immediately instead of failing on save.
+  const tooLow = value != null && min != null && value < min;
+  const tooHigh = value != null && max != null && value > max;
+  const outOfRange = tooLow || tooHigh;
+
   return (
-    <div className="relative">
-      <input
-        type="number"
-        value={value ?? ""}
-        onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
-        className={`${inputBase} ${suffix ? "pr-14" : ""}`}
-        {...rest}
-      />
-      {suffix && (
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
-          {suffix}
-        </span>
+    <div>
+      <div className="relative">
+        <input
+          type="number"
+          value={value ?? ""}
+          min={min}
+          max={max}
+          aria-invalid={outOfRange || undefined}
+          onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+          className={`${inputBase} ${suffix ? "pr-14" : ""} ${
+            outOfRange ? "border-red-500 focus:border-red-500 focus:ring-red-500" : ""
+          }`}
+          {...rest}
+        />
+        {suffix && (
+          <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+            {suffix}
+          </span>
+        )}
+      </div>
+      {outOfRange && (
+        <p className="mt-1 text-xs text-red-600">
+          Must be between {min?.toLocaleString()} and {max?.toLocaleString()}
+          {suffix ? ` ${suffix}` : ""}
+        </p>
       )}
     </div>
   );

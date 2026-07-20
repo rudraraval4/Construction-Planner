@@ -76,17 +76,44 @@ export default function ReviewStep({ basics, structure, finishes, mep }: Props) 
         </h3>
         <div className="rounded-md border border-slate-200 bg-white px-4">
           <Row label="Quality tier" value={fmt(finishes.quality_tier)} />
-          <Row label="Flooring" value={fmt(finishes.flooring_type)} />
-          <Row label="Doors/Windows" value={fmt(finishes.door_window_type)} />
-          <Row label="Paint" value={fmt(finishes.paint_type)} />
+          {finishes.quality_tier === "custom" ? (
+            <Row
+              label="Finishing allowance"
+              value={
+                finishes.custom_finishing_rate_per_sqft != null
+                  ? `₹${finishes.custom_finishing_rate_per_sqft.toLocaleString("en-IN")} / sqft`
+                  : "—"
+              }
+            />
+          ) : (
+            <>
+              <Row label="Flooring" value={fmt(finishes.flooring_type)} />
+              <Row label="Doors/Windows" value={fmt(finishes.door_window_type)} />
+              <Row label="Paint" value={fmt(finishes.paint_type)} />
+            </>
+          )}
         </div>
       </section>
 
       <section>
         <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-slate-500">MEP</h3>
         <div className="rounded-md border border-slate-200 bg-white px-4">
-          <Row label="Electrical" value={fmt(mep.electrical_tier)} />
-          <Row label="Plumbing" value={fmt(mep.plumbing_tier)} />
+          <Row
+            label="Electrical"
+            value={
+              mep.electrical_tier === "custom"
+                ? `Custom — ₹${(mep.custom_electrical_lumpsum ?? 0).toLocaleString("en-IN")} lump sum`
+                : fmt(mep.electrical_tier)
+            }
+          />
+          <Row
+            label="Plumbing"
+            value={
+              mep.plumbing_tier === "custom"
+                ? `Custom — ₹${(mep.custom_plumbing_lumpsum ?? 0).toLocaleString("en-IN")} lump sum`
+                : fmt(mep.plumbing_tier)
+            }
+          />
         </div>
       </section>
 

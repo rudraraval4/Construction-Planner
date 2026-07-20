@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Field, NumberInput, SelectWithOther } from "@/components/forms/Field";
+import { LIMITS, rangeHint } from "@/lib/fieldLimits";
 import AdvancedParamsModal from "@/components/AdvancedParamsModal";
 import type { ProjectSpecs } from "@/types";
 
@@ -175,31 +176,43 @@ export default function StructureStep({ data, onChange }: Props) {
       <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
         <p className="mb-3 text-sm font-medium text-slate-700">Dimensions (defaults are typical)</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Field label="Ext. Wall" optional>
+          <Field
+            label="Ext. Wall"
+            optional
+            hint={rangeHint(LIMITS.wall_thickness_external_mm, "mm")}
+          >
             <NumberInput
               value={data.wall_thickness_external_mm}
               suffix="mm"
+              {...LIMITS.wall_thickness_external_mm}
               onChange={(v) => onChange({ wall_thickness_external_mm: v })}
             />
           </Field>
-          <Field label="Int. Wall" optional>
+          <Field
+            label="Int. Wall"
+            optional
+            hint={rangeHint(LIMITS.wall_thickness_internal_mm, "mm")}
+          >
             <NumberInput
               value={data.wall_thickness_internal_mm}
               suffix="mm"
+              {...LIMITS.wall_thickness_internal_mm}
               onChange={(v) => onChange({ wall_thickness_internal_mm: v })}
             />
           </Field>
-          <Field label="Slab" optional>
+          <Field label="Slab" optional hint={rangeHint(LIMITS.slab_thickness_mm, "mm")}>
             <NumberInput
               value={data.slab_thickness_mm}
               suffix="mm"
+              {...LIMITS.slab_thickness_mm}
               onChange={(v) => onChange({ slab_thickness_mm: v })}
             />
           </Field>
-          <Field label="Floor Height" optional>
+          <Field label="Floor Height" optional hint={rangeHint(LIMITS.floor_height_mm, "mm")}>
             <NumberInput
               value={data.floor_height_mm}
               suffix="mm"
+              {...LIMITS.floor_height_mm}
               onChange={(v) => onChange({ floor_height_mm: v })}
             />
           </Field>

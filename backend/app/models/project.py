@@ -83,4 +83,10 @@ class ProjectSpecs(Base):
     custom_blocks_per_cum: Mapped[float | None] = mapped_column(Float, nullable=True)
     custom_mortar_fraction: Mapped[float | None] = mapped_column(Float, nullable=True)
 
+    # Custom-tier rates — only used when the matching tier is "custom".
+    # Finishing allowance is ₹/sqft of BUA; MEP values are total ₹ for the project.
+    custom_finishing_rate_per_sqft: Mapped[float | None] = mapped_column(Float, nullable=True)
+    custom_electrical_lumpsum: Mapped[float | None] = mapped_column(Float, nullable=True)
+    custom_plumbing_lumpsum: Mapped[float | None] = mapped_column(Float, nullable=True)
+
     project: Mapped["Project"] = relationship(back_populates="specs")

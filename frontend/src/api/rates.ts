@@ -16,6 +16,28 @@ export async function listRates(projectId: number): Promise<RateEntry[]> {
   return data;
 }
 
+export interface CityRatePreview {
+  code: string;
+  bucket: string;
+  description: string;
+  unit: string;
+  city_rate: number;
+  default_rate: number;
+}
+
+export interface CityPreview {
+  input_city: string;
+  matched_city: string | null;
+  covered: boolean;
+  rates: CityRatePreview[];
+  covered_cities: string[];
+}
+
+export async function previewCityRates(city: string): Promise<CityPreview> {
+  const { data } = await api.get<CityPreview>("/rates/city-preview", { params: { city } });
+  return data;
+}
+
 export async function getOverrides(projectId: number): Promise<Record<string, number>> {
   const { data } = await api.get<{ overrides: Record<string, number> }>(
     `/projects/${projectId}/rate-overrides`,

@@ -151,6 +151,64 @@
         "electrician_day": 1300,
         "plumber_day": 1250
       }
+    },
+    "Ahmedabad": {
+      "_state": "Gujarat",
+      "_multiplier_note": "Gujarat metro: competitive cement supply, moderate labor",
+      "materials": {
+        "sand_river_cum": 2400,
+        "cement_opc_53_bag": 395,
+        "brick_red_per_1000": 8500,
+        "aggregate_20mm_cum": 1300,
+        "steel_tmt_fe500_kg": 67
+      },
+      "labor": {
+        "mason_skilled_day": 1050,
+        "mason_helper_day": 750,
+        "carpenter_day": 1150,
+        "bar_bender_day": 1000,
+        "painter_day": 950,
+        "electrician_day": 1150,
+        "plumber_day": 1100
+      }
+    },
+    "Vadodara": {
+      "_state": "Gujarat",
+      "_multiplier_note": "Also known as Baroda; industrial city, rates near Ahmedabad",
+      "materials": {
+        "sand_river_cum": 2300,
+        "cement_opc_53_bag": 392,
+        "brick_red_per_1000": 8200,
+        "aggregate_20mm_cum": 1280
+      },
+      "labor": {
+        "mason_skilled_day": 1000,
+        "mason_helper_day": 720,
+        "carpenter_day": 1100,
+        "bar_bender_day": 970,
+        "painter_day": 920,
+        "electrician_day": 1120,
+        "plumber_day": 1070
+      }
+    },
+    "Bhavnagar": {
+      "_state": "Gujarat",
+      "_multiplier_note": "Saurashtra tier-2 city: lower labor rates",
+      "materials": {
+        "sand_river_cum": 2200,
+        "cement_opc_53_bag": 390,
+        "brick_red_per_1000": 8000,
+        "aggregate_20mm_cum": 1250
+      },
+      "labor": {
+        "mason_skilled_day": 950,
+        "mason_helper_day": 680,
+        "carpenter_day": 1050,
+        "bar_bender_day": 920,
+        "painter_day": 870,
+        "electrician_day": 1080,
+        "plumber_day": 1030
+      }
     }
   }
 }

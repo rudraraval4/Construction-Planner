@@ -3,7 +3,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-QualityTier = Literal["basic", "standard", "premium", "luxury"]
+# "custom" unlocks a user-supplied rate instead of a preset tier rate.
+QualityTier = Literal["basic", "standard", "premium", "luxury", "custom"]
 ProjectType = Literal["residential", "commercial", "mixed"]
 
 
@@ -28,6 +29,13 @@ class ProjectSpecsIn(BaseModel):
     custom_cement_bags_per_cum: float | None = Field(None, ge=0, le=20)
     custom_blocks_per_cum: float | None = Field(None, ge=0, le=2000)
     custom_mortar_fraction: float | None = Field(None, ge=0, le=1)
+
+    # Custom-tier rates. Used only when the matching tier is "custom".
+    # Finishing allowance (₹/sqft of BUA) replaces the itemized flooring,
+    # painting and joinery lines. MEP values are total ₹ for the whole project.
+    custom_finishing_rate_per_sqft: float | None = Field(None, ge=0, le=100_000)
+    custom_electrical_lumpsum: float | None = Field(None, ge=0, le=1_000_000_000)
+    custom_plumbing_lumpsum: float | None = Field(None, ge=0, le=1_000_000_000)
 
 
 class ProjectSpecsOut(ProjectSpecsIn):

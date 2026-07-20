@@ -151,6 +151,7 @@ export default function ProjectWizard() {
           <Stepper
             steps={STEPS}
             current={step}
+            allowAll={projectId != null}
             onJump={(i) => {
               if (i <= step || projectId != null) setStep(i);
             }}

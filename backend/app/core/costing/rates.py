@@ -10,6 +10,13 @@ from __future__ import annotations
 # Process-wide cache of the resolved rate tree. None = not loaded yet.
 _RATE_CACHE: dict | None = None
 
+# Alternate city spellings → the canonical seed key (compared lowercased).
+CITY_ALIASES = {
+    "baroda": "vadodara",
+    "bombay": "mumbai",
+    "bengaluru": "bangalore",
+}
+
 
 def _build_rate_tree_from_db() -> dict:
     """Materialize the `rates` table into {pan_india: {...}, cities: {...}}."""
@@ -51,6 +58,11 @@ def invalidate_rate_cache() -> None:
     _RATE_CACHE = None
 
 
+def covered_cities() -> list[str]:
+    """Sorted list of cities that have their own seed rates."""
+    return sorted(_load_rates()["cities"].keys())
+
+
 class RateResolver:
     """Resolves item codes against city-aware seed data with fallback to pan-India.
 
@@ -67,12 +79,27 @@ class RateResolver:
         overrides: dict[str, float] | None = None,
     ):
         self.raw = _load_rates()
-        self.city = city
         self.state = state
         self.overrides = overrides or {}
         self.pan = self.raw["pan_india"]
-        self.city_data = self.raw["cities"].get(city or "", None) if city else None
+        # Match the typed city case-insensitively and via known aliases so
+        # "baroda"/"Vadodara"/"AHMEDABAD" all resolve. self.city becomes the
+        # canonical key when matched (for the rate-source label), else the raw input.
+        matched_key, self.city_data = self._match_city(city)
+        self.city = matched_key or city
         self.used_overrides: set[str] = set()  # track which overrides were applied
+
+    def _match_city(self, city: str | None) -> tuple[str | None, dict | None]:
+        cities = self.raw["cities"]
+        if not city:
+            return None, None
+        if city in cities:  # fast path: exact match
+            return city, cities[city]
+        norm = CITY_ALIASES.get(city.strip().lower(), city.strip().lower())
+        for key, data in cities.items():
+            if key.lower() == norm:
+                return key, data
+        return None, None
 
     def get(self, item_code: str) -> float | None:
         """Resolve a rate. User override → city → pan-India."""
@@ -123,10 +150,10 @@ class RateResolver:
                 {
                     "code": code,
                     "bucket": bucket,
-                    "description": info.get("description", code)
+                    "description": (info.get("description") or code)
                     if isinstance(info, dict)
                     else code,
-                    "unit": info.get("unit", "") if isinstance(info, dict) else "",
+                    "unit": (info.get("unit") or "") if isinstance(info, dict) else "",
                     "default_rate": float(info["rate"]) if isinstance(info, dict) else float(info),
                     "effective_rate": rate,
                     "is_overridden": code in self.overrides,

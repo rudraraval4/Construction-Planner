@@ -2,15 +2,18 @@ interface StepperProps {
   steps: { label: string }[];
   current: number;
   onJump?: (index: number) => void;
+  /** When true, every step is clickable (e.g. editing an existing project),
+   *  not just completed/active ones. */
+  allowAll?: boolean;
 }
 
-export function Stepper({ steps, current, onJump }: StepperProps) {
+export function Stepper({ steps, current, onJump, allowAll = false }: StepperProps) {
   return (
     <ol className="flex w-full items-center">
       {steps.map((step, i) => {
         const isDone = i < current;
         const isActive = i === current;
-        const clickable = onJump && (isDone || isActive);
+        const clickable = !!onJump && (allowAll || isDone || isActive);
         return (
           <li
             key={step.label}
@@ -20,7 +23,9 @@ export function Stepper({ steps, current, onJump }: StepperProps) {
               type="button"
               disabled={!clickable}
               onClick={() => clickable && onJump?.(i)}
-              className="flex items-center gap-2 disabled:cursor-default"
+              className={`flex items-center gap-2 disabled:cursor-default ${
+                clickable && !isActive ? "hover:opacity-80" : ""
+              }`}
             >
               <span
                 className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold transition ${

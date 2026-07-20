@@ -14,21 +14,12 @@ def aggregate_materials(
     """Returns dict: material → quantity in their natural units."""
 
     rcc_total = rcc_breakdown["total"]
-    base_mix = C.CONCRETE_MIX.get(inp.concrete_grade) or C.CONCRETE_MIX["M20"]
     pcc_mix = C.CONCRETE_MIX["M10"]
 
-    # If the engineer supplied a custom cement-bags-per-cum (for an unrecognised
-    # grade like M35), scale the M20 baseline proportionally so sand/aggregate
-    # ratios remain coherent.
-    if inp.custom_cement_bags_per_cum and inp.concrete_grade not in C.CONCRETE_MIX:
-        scale = inp.custom_cement_bags_per_cum / base_mix["cement_bags"]
-        mix = {
-            "cement_bags": inp.custom_cement_bags_per_cum,
-            "sand_cum": base_mix["sand_cum"] / max(scale, 0.5),  # more cement → less sand
-            "agg_cum": base_mix["agg_cum"],  # aggregate proportion is fairly stable
-        }
-    else:
-        mix = base_mix
+    # Effective mix honours an engineer-supplied cement-bags/cum for unrecognised
+    # grades (e.g. M35); shared with the RCC rate build-up so quantities and cost
+    # stay consistent.
+    mix = C.concrete_mix(inp.concrete_grade, inp.custom_cement_bags_per_cum)
 
     # Cement
     cement_concrete = rcc_total * mix["cement_bags"] + pcc_cum * pcc_mix["cement_bags"]
