@@ -58,6 +58,11 @@ def invalidate_rate_cache() -> None:
     _RATE_CACHE = None
 
 
+def covered_cities() -> list[str]:
+    """Sorted list of cities that have their own seed rates."""
+    return sorted(_load_rates()["cities"].keys())
+
+
 class RateResolver:
     """Resolves item codes against city-aware seed data with fallback to pan-India.
 

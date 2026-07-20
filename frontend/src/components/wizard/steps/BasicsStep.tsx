@@ -1,4 +1,5 @@
 import { Field, NumberInput, RadioGroup, Select, TextInput } from "@/components/forms/Field";
+import CityRatePreview from "@/components/wizard/CityRatePreview";
 import { LIMITS, rangeHint } from "@/lib/fieldLimits";
 import type { Project } from "@/types";
 
@@ -146,6 +147,8 @@ export default function BasicsStep({ data, onChange }: Props) {
           />
         </Field>
       </div>
+
+      <CityRatePreview city={data.city} />
 
       <div className="rounded-md border border-slate-200 bg-slate-50 p-4">
         <p className="mb-3 text-sm font-medium text-slate-700">Plot Dimensions</p>

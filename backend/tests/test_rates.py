@@ -1,6 +1,8 @@
 """Rate resolution priority: user override → city → pan-India fallback."""
 
-from app.core.costing.rates import RateResolver
+from fastapi.testclient import TestClient
+
+from app.core.costing.rates import RateResolver, covered_cities
 
 # Known seed values (app/data/rates_seed.json):
 #   cement_opc_53_bag: pan-India 400, Pune 415
@@ -49,3 +51,41 @@ def test_must_raises_for_unknown_code():
 def test_describe_reflects_source():
     assert "city:Pune" in RateResolver(city="Pune").describe()
     assert "pan-india" in RateResolver(city="Nowhere", state="X").describe()
+
+
+def test_city_match_is_case_insensitive():
+    assert RateResolver(city="ahmedabad").describe() == RateResolver(city="Ahmedabad").describe()
+
+
+def test_baroda_alias_resolves_to_vadodara():
+    assert "city:Vadodara" in RateResolver(city="Baroda").describe()
+
+
+def test_covered_cities_includes_gujarat():
+    cities = covered_cities()
+    for c in ("Ahmedabad", "Vadodara", "Bhavnagar"):
+        assert c in cities
+
+
+def test_city_preview_covered(client: TestClient, auth_headers):
+    resp = client.get("/rates/city-preview", params={"city": "Ahmedabad"}, headers=auth_headers)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["covered"] is True
+    assert body["matched_city"] == "Ahmedabad"
+    assert len(body["rates"]) > 0
+    cement = next(r for r in body["rates"] if r["code"] == "cement_opc_53_bag")
+    assert cement["city_rate"] == 395 and cement["default_rate"] == 400
+
+
+def test_city_preview_uncovered_lists_alternatives(client: TestClient, auth_headers):
+    resp = client.get("/rates/city-preview", params={"city": "Jaipur"}, headers=auth_headers)
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["covered"] is False
+    assert body["rates"] == []
+    assert "Ahmedabad" in body["covered_cities"]
+
+
+def test_city_preview_requires_auth(client: TestClient):
+    assert client.get("/rates/city-preview", params={"city": "Ahmedabad"}).status_code == 401
